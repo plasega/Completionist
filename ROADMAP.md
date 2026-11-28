@@ -9,6 +9,11 @@
 - [ ] Allow refreshing recommendations.
 - [ ] Preserve existing archive data and shutdown behavior.
 
+## Funding (planned)
+
+- [ ] Add an optional GitHub Sponsors link to the application and README once the sponsor profile is approved and public.
+- [ ] Keep sponsorship voluntary, with no paid feature gates.
+
 ## Later possibilities
 
 - Expand verified game-specific completion guides.
