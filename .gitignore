@@ -1,0 +1,21 @@
+# Personal and runtime data
+data/
+browser/
+cache/
+temp/
+saves/
+exports/
+settings.json
+library.json
+SGTA4*
+.env
+.env.*
+*.bak
+*.tmp
+*.log
+
+# Builds
+*.exe
+*.zip
+completionist-test
+__pycache__/
