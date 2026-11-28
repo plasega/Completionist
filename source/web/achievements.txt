@@ -1,0 +1,55 @@
+GTA IV|Off The Boat|İlk hikâye görevini tamamla.
+GTA IV|Fed The Fish|Uncle Vlad görevini bitir.
+GTA IV|Lowest Point|Roman’s Sorrow görevini bitir.
+GTA IV|Warm Coffee|Başarılı bir buluşma sonunda eve davet edil.
+GTA IV|Wheelie Rider|Motosikletle en az 152,4 metre tek teker git.
+TLAD|TLAD: One Percenter|İlk bölüm görevinde Billy’nin motorunu geri al.
+GTA IV|One Man Army|Altı yıldızda kesintisiz 5 dakika hayatta kal.
+GTA IV|Driving Mr. Bellic|Roman ile dostluğu geliştir ve taksi hizmetini aç. Hizmet yeniden kullanılabilir olduğunda ara.
+GTA IV|Retail Therapy|Little Jacob ile dostluğu geliştir ve silah hizmetini aç.
+GTA IV|Pool Shark|Bir arkadaşını bilardoda yen.
+GTA IV|One Hundred And Eighty|Dartta üç oku da üçlü 20 alanına at.
+GTA IV|Gobble Gobble|Bowlingde art arda üç strike yap.
+GTA IV|It’ll Cost Ya|Taksiyle başka adaya git; yolculuğu atlama.
+GTA IV|Walk Free|Dört yıldızdayken aranma çemberinden çıkarak polisi atlat.
+GTA IV|Finish Him|Dört dakika içinde on yakın dövüş karşı saldırısı yap.
+GTA IV|Chain Reaction|On saniye içinde on aracı patlat.
+GTA IV|Rolled Over|Tek kazada araçla beş takla at.
+GTA IV|Genetically Superior|Brucie’nin yarışlarından toplam yirmi yarış kazan.
+GTA IV|Courier Service|Little Jacob’ın on teslimatını tamamla.
+GTA IV|Order Fulfilled|Brucie’nin on araç siparişini tamamla.
+GTA IV|Manhunt|Polis bilgisayarından otuz Most Wanted hedefini tamamla.
+GTA IV|Cleaned The Mean Streets|Polis bilgisayarından yirmi suç müdahalesini tamamla.
+GTA IV|Full Exploration|Hikâyede tüm adaları aç.
+GTA IV|Impossible Trinity|Hikâyeye devam ederek Museum Piece görevini bitir.
+GTA IV|Gracefully Taken|İlgili ana hikâye görevini tamamla.
+GTA IV|That Special Someone|Aynı adlı hikâye görevini tamamla.
+GTA IV|Half Million|Bakiyende 500.000 dolar biriktir.
+GTA IV|Assassin’s Greed|Dokuz suikast yan görevini tamamla.
+GTA IV|You Won!|Ana hikâyeyi bitir.
+GTA IV|Liberty City Minute|Ana hikâyeyi 30 saatten kısa sürede bitir. Şimdilik düşük öncelik.
+GTA IV|That’s How We Roll!|Brucie’nin helikopter hizmetini aç.
+GTA IV|Dial B For Bomb|Packie’nin bomba hizmetini aç.
+GTA IV|Liberty City (5)|Hayatta olan arkadaşlarının beğeni oranlarını %90’ın üzerine çıkar.
+GTA IV|No More Strangers|Gerekli rastgele karakterlerle tanış.
+GTA IV|Sightseer|Liberty City’deki tüm helikopter turlarını yap.
+GTA IV|Under The Radar|Haritadaki 14 köprünün altından helikopterle geç.
+GTA IV|Dare Devil|50 benzersiz akrobatik atlayışı tamamla.
+GTA IV|Endangered Species|200 güvercini bul.
+GTA IV|King of QUB3D|QUB3D yüksek skorunu geç.
+GTA IV|Key To The City|Ana oyunun Game Progress değerini %100’e çıkar.
+TLAD|TLAD: The Lost Boy|Hikâyede ilerle ve çetenin lideri ol.
+TLAD|TLAD: Easy Rider|Ek paketin hikâyesini tamamla.
+TLAD|TLAD: Get Good Wood|Motosiklet yarışlarında 69 rakibi sopayla düşür.
+TLAD|TLAD: Full Chat|Terry ve Clay’in dayanıklılığını %100’e çıkar.
+TBoGT|TBoGT: Diamonds Forever|Ek pakette ilgili hikâye görevini tamamla.
+TBoGT|TBoGT: Maestro|Ek paketin hikâyesini tamamla.
+TBoGT|TBoGT: Four Play|Golfte bayrağa dört kez isabet ettir.
+TBoGT|TBoGT: Bear Fight|LC Cage Fighters etkinliğini kazan.
+TBoGT|TBoGT: Catch the Bus|İki gece kulübünde kusursuz dans et.
+TBoGT|TBoGT: Gone Down|Tüm BASE jumping etkinliklerini tamamla.
+TBoGT|TBoGT: Adrenaline Junkie|Paraşütü açmadan mümkün olan en uzun süre serbest düş.
+TBoGT|TBoGT: Snow Queen|25 drug war etkinliğini tamamla.
+TBoGT|TBoGT: Past the Velvet Rope|Tüm hikâye görevlerinde en az %80 puan al.
+TBoGT|TBoGT: Gold Star|Tüm hikâye görevlerinde %100 puan al.
+GTA IV|You Got The Message|Stevie’nin mesajla istediği 30 aracı teslim et.

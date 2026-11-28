@@ -1,20 +1,15 @@
 # Roadmap
 
-## Next milestone — v0.5.0
+## Shipped in v0.5.0
 
-- [ ] Prefer Google Chrome in app-window mode.
-- [ ] Keep dedicated browser profile and cache inside the portable data directory.
-- [ ] Improve GTA IV recommendations based on story progress and prerequisites.
-- [ ] Recommend three games exclusively from RetroAchievements, using completed games as a preference signal.
-- [ ] Allow refreshing recommendations.
-- [ ] Preserve existing archive data and shutdown behavior.
+- Prefer Chrome app mode with a portable profile and cache.
+- Cover all 55 GTA IV Steam achievements and track main-game completion separately.
+- Recommend available goals by campaign and story stage.
+- Offer three refreshable RetroAchievements recommendations.
+- Provide optional GitHub Sponsors support in Settings.
+- Preserve archive data and shutdown behavior while removing bulk Steam sync.
 
-## Funding (planned)
-
-- [ ] Add an optional GitHub Sponsors link to the application and README once the sponsor profile is approved and public.
-- [ ] Keep sponsorship voluntary, with no paid feature gates.
-
-## Later possibilities
+## Future work
 
 - Expand verified game-specific completion guides.
 - Improve save tools with validated formats and backups.

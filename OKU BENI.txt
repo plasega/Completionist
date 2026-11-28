@@ -1,0 +1,19 @@
+COMPLETIONIST v0.5.0 — Windows x64 Portable
+
+Kurulum: ZIP’i yazılabilir bir klasöre çıkar, Completionist.exe’yi çalıştır.
+Güncelleme: Uygulamayı kapat. Mevcut data klasörünü yedekle ve yerinde bırak.
+Yeni Completionist.exe dosyasını eski EXE’nin yerine koy.
+Chrome varsa uygulama penceresi olarak açılır. Profil ve önbellek data altında tutulur.
+
+GTA IV: Oyun profili > Başarım rehberi. Oynadığın bölümü ve hikâye aşamasını seç.
+Steam başarımları ve Game Progress ayrı gösterilir. İşaretler arşive kaydedilir.
+Roman’ın taksi hizmeti açıldığında rehberde bekletme durumunu kaldırabilirsin.
+
+RetroAchievements: Ayarlar’a API anahtarını ekle. Ana sayfada Önerileri getir
+düğmesini kullan. Aynı anda üç oyun gösterilir, arşivdeki oyunlar elenir.
+
+Arşiv, API ayarları, oyun günlüğü ve Backloggd dışa aktarımı korunur. Toplu Steam
+başarım taraması kaldırıldı. Oyun bazında Steam eşitleme kullanılabilir.
+
+Windows üzerinde Chrome açılışı ve gerçek Steam/RetroAchievements hesabıyla
+canlı eşitleme bu ortamda test edilmedi.

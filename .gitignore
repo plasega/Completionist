@@ -19,3 +19,7 @@ SGTA4*
 *.zip
 completionist-test
 __pycache__/
+
+# Local build output
+/dist/
+/package/
