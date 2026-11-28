@@ -11,7 +11,7 @@ Your personal gaming library, achievement companion, and completion journal — 
 ![Portable](https://img.shields.io/badge/install-portable-2ea043)
 ![Status](https://img.shields.io/badge/status-early%20development-orange)
 
-[Features](#features) · [Getting started](#getting-started) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+[Features](#features) · [Getting started](#getting-started) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Sponsor](https://github.com/sponsors/plasega)
 
 </div>
 
@@ -85,6 +85,12 @@ python patch_icon.py Completionist.exe
 ## Development status
 
 **Current application baseline: v0.4.0.** The next milestone is v0.5.0. See the [roadmap](ROADMAP.md) for planned features and the [changelog](CHANGELOG.md) for release history. Features listed as planned are not shipped yet.
+
+## Support Completionist
+
+Completionist is a passion project for people who love exploring and completing games. If you enjoy the idea and want to help it grow, you can support development through [GitHub Sponsors](https://github.com/sponsors/plasega). Sponsorship is entirely optional and helps support development, testing, documentation and game-specific guides. The goal is to keep the application free without sponsor-only features.
+
+[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/plasega)
 
 ## Privacy, feedback and licensing
 
