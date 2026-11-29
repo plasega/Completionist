@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.7.2
+
+### Added
+
+- An option to forget the saved RetroAchievements account without removing game progress.
+
+### Changed
+
+- Windows DPAPI now protects the saved RetroAchievements account for the current Windows user.
+
+### Fixed
+
+- Automatically reconnect to RetroAchievements at startup after connecting once.
+
 ## v0.7.1
 
 ### Added

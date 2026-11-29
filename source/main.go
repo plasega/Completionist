@@ -26,7 +26,7 @@ import (
 //go:embed web/*.html web/*.css web/*.js web/*.jpg web/*.ico
 var assets embed.FS
 
-const version = "0.7.1"
+const version = "0.7.2"
 const stateLimit = 1 << 20
 
 type application struct {
@@ -152,6 +152,9 @@ func (a *application) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/state", a.readState)
 	mux.HandleFunc("PUT /api/state", a.writeState)
+	mux.HandleFunc("GET /api/account", a.readAccount)
+	mux.HandleFunc("PUT /api/account", a.writeAccount)
+	mux.HandleFunc("DELETE /api/account", a.forgetAccount)
 	mux.HandleFunc("POST /api/ra", a.retro)
 	mux.HandleFunc("POST /api/quit", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
@@ -200,25 +203,30 @@ func (a *application) writeState(w http.ResponseWriter, r *http.Request) {
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	tmp, err := os.CreateTemp(a.dir, "progress-*.tmp")
-	if err == nil {
-		defer os.Remove(tmp.Name())
-		_, err = tmp.Write(data)
-		if err == nil {
-			err = tmp.Sync()
-		}
-		if closeErr := tmp.Close(); err == nil {
-			err = closeErr
-		}
-		if err == nil {
-			err = os.Rename(tmp.Name(), filepath.Join(a.dir, "progress.json"))
-		}
-	}
-	if err != nil {
+	if err := writeLocalFile(filepath.Join(a.dir, "progress.json"), data); err != nil {
 		http.Error(w, "Could not save progress", http.StatusInternalServerError)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func writeLocalFile(path string, data []byte) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".completionist-*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.Write(data)
+	if err == nil {
+		err = tmp.Sync()
+	}
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
 }
 
 type retroRequest struct {
@@ -273,6 +281,14 @@ func (a *application) retro(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&input); err != nil {
 		http.Error(w, "Invalid API request", http.StatusBadRequest)
 		return
+	}
+	if input.Key == "" {
+		saved, err := a.savedAccount()
+		if err != nil || saved.User != input.User {
+			http.Error(w, "No matching saved account", http.StatusUnauthorized)
+			return
+		}
+		input.Key = saved.Key
 	}
 	target, valid := retroURL(input)
 	if !valid {

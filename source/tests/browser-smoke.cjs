@@ -25,10 +25,11 @@ async function run() {
     const errors = [];
     page.on('pageerror',error=>errors.push(error.message));
     const offsets = [];
+    const recentRequests = [];
     await page.route('**/api/ra',async route=>{
-      const {action,id,offset} = route.request().postDataJSON();
+      const {action,id,offset,key} = route.request().postDataJSON();
       let json;
-      if (action==='recent') json=[fixture];
+      if (action==='recent') { recentRequests.push(key); json=[fixture]; }
       else if (action==='profile') json={User:'FixturePlayer',UserPic:'/UserPic/FixturePlayer.png',TotalPoints:1240,TotalSoftcorePoints:0};
       else if (action==='history') {
         offsets.push(offset);
@@ -101,6 +102,15 @@ async function run() {
       await page.setViewportSize({width,height:900});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
+    const savedAccount=await (await page.request.get(origin+'/api/account')).json();
+    assert.deepEqual(savedAccount,{user:'FixturePlayer'});
+    await page.reload();
+    await page.locator('#account').getByText('FixturePlayer',{exact:true}).waitFor();
+    assert.deepEqual(recentRequests,['fixture-key',undefined]);
+    await page.locator('#account').click();
+    await page.getByRole('button',{name:'Forget account',exact:true}).click();
+    await page.getByRole('button',{name:'RA account',exact:true}).waitFor();
+    assert.equal((await page.request.get(origin+'/api/account')).status(),204);
     assert.deepEqual(errors,[]);
     console.log('Browser smoke passed: full desktop layout, local progression, library paging and filtering, tailored and automatic routes, three recommendations, and TR/EN.');
   } finally {

@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.7.2
+
+- Remember the RetroAchievements account securely on Windows and reconnect at startup.
+
 ## v0.7.1
 
 - Compact desktop layout, RetroAchievements profile card, and remembered game route.

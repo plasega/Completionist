@@ -20,7 +20,7 @@ Completionist shows what you can play next and how to unlock achievements withou
 
 1. Download a portable Windows x64 ZIP from [Releases](https://github.com/plasega/Completionist/releases) when available, and extract it into a writable directory.
 2. Open `Completionist.exe`. Chrome opens the app in its own window when installed. Otherwise, Completionist opens in your default browser.
-3. Open the PS2 route to start offline, or choose **RA account** and enter your RetroAchievements username and Web API key. The key is held in memory for the current session.
+3. Open the PS2 route to start offline, or choose **RA account** and enter your RetroAchievements username and Web API key. Completionist reconnects on launch. Windows DPAPI encrypts the saved account for the current Windows user. Use **Forget account** to remove it. A different Windows user or PC may need to connect again.
 
 The app listens on a random loopback port and stores progress and Chrome session data beside the executable in `CompletionistData/`. Keep that directory when updating. Copy it to back up your progress. This release starts a new RetroAchievements profile and leaves legacy archives in their original location. Use a separate folder if you still use a v0.5.x installation.
 

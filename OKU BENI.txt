@@ -1,4 +1,4 @@
-COMPLETIONIST v0.7.1
+COMPLETIONIST v0.7.2
 Windows x64
 
 ZIP dosyasını yazılabilir bir klasöre çıkar ve Completionist.exe dosyasını aç.
@@ -7,7 +7,8 @@ Türkçe ve İngilizce arasında sağ üst köşeden geçebilirsin.
 
 Vice City Stories PS2 rotasını çevrimdışı kullanabilirsin. Çevrimiçi ilerleme
 ve üç oyun önerisi için RA hesabı bölümünden kullanıcı adını ve Web API
-anahtarını gir. Anahtar yalnızca oturum boyunca bellekte tutulur.
+anahtarını bir kez gir. Windows hesabı şifreleyerek kaydeder. Sonraki
+açılışlarda Completionist otomatik bağlanır.
 
 v0.6.0 üzerinden güncelliyorsan uygulamayı kapat, ZIP’i aynı klasöre çıkar ve
 CompletionistData klasörünü sakla. Mevcut rota ilerlemen korunur.

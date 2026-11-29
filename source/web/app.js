@@ -4,7 +4,7 @@ const copy = {
   skip:['İçeriğe geç','Skip to content'],library:['Kütüphane','Library'],route:['Oyun rotası','Game route'],
   suggestions:['Öneriler','Recommendations'],support:['Geliştiriciyi destekle','Support the developer'],
   exit:['Uygulamayı kapat','Quit app'],account:['RA hesabı','RA account'],username:['Kullanıcı adı','Username'],
-  apiKey:['Web API anahtarı','Web API key'],sessionKey:['Anahtar yalnızca bu oturum boyunca bellekte tutulur.','Your key stays in memory for this session.'],
+  apiKey:['Web API anahtarı','Web API key'],sessionKey:['Hesap bu Windows kullanıcısı için şifrelenerek kaydedilir.','Your account is saved using encryption for this Windows user.'],
   keyLink:['RetroAchievements ayarlarını aç','Open RetroAchievements settings'],cancel:['Vazgeç','Cancel'],
   connect:['Bağlan','Connect'],story:['Hikâye','Story'],hundred:['Oyun içi %100','In-game 100%'],
   achievements:['Başarımlar','Achievements'],storyRoute:['Hikâye rotası','Story route'],
@@ -48,6 +48,8 @@ const copy = {
   showGuide:['Rehberi aç','Open guide'],historyLoaded:['Kütüphane güncellendi.','Library updated.'],
   libraryLoadFailed:['Eski oyunlar yüklenemedi. Tekrar dene.','Older games could not be loaded. Try again.'],
   reloadLibrary:['Tekrar dene','Try again'],
+  forgetAccount:['Hesabı unut','Forget account'],accountSaveFailed:['Hesap bu oturumda bağlı. Windows hesabı kalıcı olarak kaydedemedi.','Connected for this session. Windows could not securely save the account.'],
+  accountRestoreFailed:['Kayıtlı RA hesabına bağlanılamadı. Bağlantıyı kontrol et veya RA hesabından yeniden bağlan.','Could not connect to the saved RA account. Check your connection or reconnect through RA account.'],
   offline:['elle','manual'],softcore:['Softcore','Softcore'],hardcore:['Hardcore','Hardcore'],
 };
 
@@ -331,8 +333,11 @@ document.addEventListener('click', async event => {
   else if (button.id==='account') {
     if (session.busy) return;
     $('#connection-error').hidden=true;
+    $('#forget-account').hidden=!session.credentials;
     $('#connect [name="username"]').value=session.credentials?.user || '';
     $('#credentials').showModal();
+  } else if (button.id==='forget-account') {
+    void disconnectAccount();
   } else if (button.id==='cancel') $('#credentials').close();
   else if (button.id==='refresh') void suggest();
   else if (button.id==='exit') {
@@ -384,24 +389,16 @@ $('#connect').addEventListener('submit',async event => {
   try {
     const data = await ra('recent',0,0,credentials);
     if (!Array.isArray(data)) throw new Error(t('failed'));
-    Object.assign(session,{credentials,profile:null,recent:data.map(libraryGame).filter(game=>game.id),played:null,history:[],historyTask:null,historyError:false,progress:null,picks:[]});
-    if ($('#credentials').open) $('#credentials').close();
-    render();
-    void ra('profile',0,0,credentials).then(profile=>{
-      if (session.credentials!==credentials) return;
-      session.profile=profile;
-      renderAccount();
-    }).catch(()=>{});
-    if (page==='game' && ui.routeGame) void openGame(ui.routeGame,{force:true});
+    let remembered = credentials;
     try {
-      const progress = await ra('progress',2762,0,credentials);
-      if (session.credentials===credentials) session.progress=progress;
-      if (page==='route') renderRoute();
-    } catch (error) {
-      if (page==='route') notice(error.message);
+      const response = await fetch('/api/account',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(credentials)});
+      if (!response.ok) throw new Error();
+      remembered = {user:credentials.user};
+    } catch {
+      notice(t('accountSaveFailed'));
     }
-    if (page==='suggestions') void suggest();
-    if (page==='library') refreshLibrary();
+    if ($('#credentials').open) $('#credentials').close();
+    activateAccount(remembered,data);
   } catch (error) {
     const output = $('#connection-error');
     output.hidden = false;
@@ -414,6 +411,61 @@ $('#connect').addEventListener('submit',async event => {
 $('#credentials').addEventListener('cancel',event=>{
   if ($('#connect button[type="submit"]').disabled) event.preventDefault();
 });
+
+function activateAccount(credentials,recent) {
+  activeGame=null;
+  Object.assign(session,{credentials,profile:null,recent:recent.map(libraryGame).filter(game=>game.id),
+    played:null,history:[],historyTask:null,historyError:false,progress:null,picks:[]});
+  if (page==='game' && ui.routeGame) void openGame(ui.routeGame,{force:true});
+  else render();
+  void ra('profile',0,0,credentials).then(profile=>{
+    if (session.credentials!==credentials) return;
+    session.profile=profile;
+    renderAccount();
+  }).catch(()=>{});
+  void ra('progress',2762,0,credentials).then(progress=>{
+    if (session.credentials!==credentials) return;
+    session.progress=progress;
+    if (page==='route') preserveView(renderRoute);
+  }).catch(error=>{
+    if (session.credentials===credentials && page==='route') notice(error.message);
+  });
+  if (page==='suggestions') void suggest();
+  if (page==='library') refreshLibrary();
+}
+async function disconnectAccount() {
+  const button = $('#forget-account');
+  button.disabled=true;
+  try {
+    const response=await fetch('/api/account',{method:'DELETE'});
+    if (!response.ok) throw new Error(t('accountSaveFailed'));
+    $('#credentials').close();
+    activeGame=null;
+    Object.assign(session,{credentials:null,profile:null,recent:[],played:null,history:[],historyTask:null,
+      historyError:false,progress:null,picks:[]});
+    navigate('library');
+  } catch (error) {
+    $('#connection-error').textContent=error.message;
+    $('#connection-error').hidden=false;
+  } finally {
+    button.disabled=false;
+  }
+}
+async function restoreAccount() {
+  try {
+    const response=await fetch('/api/account');
+    if (response.status===204) return;
+    if (!response.ok) throw new Error();
+    const {user}=await response.json();
+    if (!user) return;
+    const credentials={user};
+    const recent=await ra('recent',0,0,credentials);
+    if (!Array.isArray(recent)) throw new Error();
+    if (!session.credentials) activateAccount(credentials,recent);
+  } catch {
+    if (!session.credentials) notice(t('accountRestoreFailed'));
+  }
+}
 
 async function initialize() {
   try {
@@ -430,5 +482,6 @@ async function initialize() {
     notice(t('noRead'));
   }
   render();
+  void restoreAccount();
 }
 void initialize();
