@@ -26,7 +26,7 @@ import (
 //go:embed web/*.html web/*.css web/*.js web/*.jpg web/*.ico
 var assets embed.FS
 
-const version = "0.7.0"
+const version = "0.7.1"
 const stateLimit = 1 << 20
 
 type application struct {
@@ -168,7 +168,7 @@ func (a *application) routes() http.Handler {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' https://media.retroachievements.org https://retroachievements.org; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' https://media.retroachievements.org https://static.retroachievements.org https://retroachievements.org; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		if strings.HasPrefix(r.URL.Path, "/api/") {
@@ -236,6 +236,9 @@ func retroURL(input retroRequest) (string, bool) {
 	params := url.Values{"y": {input.Key}}
 	var path string
 	switch input.Action {
+	case "profile":
+		path = "GetUserProfile"
+		params.Set("u", input.User)
 	case "recent":
 		path = "GetUserRecentlyPlayedGames"
 		params.Set("u", input.User)

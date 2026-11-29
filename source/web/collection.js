@@ -27,8 +27,9 @@ function mediaURL(path) {
     ? 'https://media.retroachievements.org' + path : '';
 }
 function heroMarkup(title,subtitle,image,metrics='') {
-  return `<section class="hero">${image?`<img class="hero-art" src="${esc(image)}" alt="">`:''}
-    <p>${esc(subtitle)}</p><h1>${esc(title)}</h1>${metrics?`<div class="stats">${metrics}</div>`:''}</section>`;
+  return `<section class="hero ${image?'has-art':''}">${image?`<img class="hero-art" src="${esc(image)}" alt="">`:''}
+    <div class="hero-body"><h1>${esc(title)}</h1><p>${esc(subtitle)}</p>
+    ${metrics?`<div class="stats">${metrics}</div>`:''}</div></section>`;
 }
 function cover(game) {
   const special = game.id===2762;
@@ -108,7 +109,7 @@ function renderGame() {
   if (!game || !total) {
     $('#content').innerHTML = hero + `<section class="page">${officialLink(id,'RetroAchievements','game')}
       ${error?`<p class="warning">${esc(error)}</p><button type="button" id="game-retry">${t('reloadLibrary')}</button>`:
-      `<p class="content-note" role="status">${t(game?'noSetInfo':'loading')}</p>`}</section>`;
+      `<p class="content-note" role="status">${t(game?'noSetInfo':session.credentials?'loading':'progressMissing')}</p>`}</section>`;
     return;
   }
   activeGame.targets = targets;

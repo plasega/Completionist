@@ -16,15 +16,15 @@
 <body>
   <a class="skip" href="#content" data-text="skip"></a>
   <header class="topbar">
-    <a class="brand" href="#route"><img src="/icon.ico" alt="">Completionist</a>
+    <a class="brand" href="#route"><span class="brand-mark" aria-hidden="true"></span>Completionist</a>
     <nav aria-label="Completionist">
       <button type="button" data-page="library" data-text="library"></button>
       <button type="button" data-page="route" data-text="route"></button>
       <button type="button" data-page="suggestions" data-text="suggestions"></button>
     </nav>
     <div class="toolbar">
-      <button type="button" id="account" data-text="account"></button>
       <div class="languages" aria-label="Language"><button type="button" id="tr" lang="tr">TR</button><button type="button" id="en" lang="en">EN</button></div>
+      <button type="button" id="account" aria-haspopup="dialog" data-text="account"></button>
     </div>
   </header>
   <main id="content" tabindex="-1"></main>

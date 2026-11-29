@@ -22,6 +22,11 @@ func TestRetroURL(t *testing.T) {
 		u.Query().Get("g") != "2762" || u.Query().Has("admin") {
 		t.Fatalf("incorrect URL encoding or game selection: %v", u)
 	}
+	input.Action = "profile"
+	target, ok = retroURL(input)
+	if !ok || !strings.Contains(target, "/API/API_GetUserProfile.php?") {
+		t.Fatal("profile request did not use the dedicated API endpoint")
+	}
 	input.Action = "../invalid"
 	if _, ok := retroURL(input); ok {
 		t.Fatal("accepted an unknown action")

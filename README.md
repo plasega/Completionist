@@ -6,6 +6,8 @@ Completionist shows what you can play next and how to unlock achievements withou
 
 ## Features
 
+- **RetroAchievements profile.** Your avatar, username, and Hardcore and Softcore point totals appear in the toolbar after connecting. The Game Route tab remembers your last selected game.
+
 - **Cover-led library.** Browse recent games and the paginated completion history, search by title, filter by console, and show games with an achievement set.
 - **Guides across the library.** RetroAchievements progression tags determine the suggested order, and missable entries appear separately. Def Jam: Fight for NY, Tenchu: Fatal Shadows, 007: From Russia with Love, Resident Evil: Director’s Cut, and Drakengard also include bilingual chapter notes and a manually tracked chapter route.
 

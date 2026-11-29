@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.7.1
+
+- Compact desktop layout, RetroAchievements profile card, and remembered game route.
+
 ## v0.7.0
 
 - Shared route pages and achievement guidance across the library.

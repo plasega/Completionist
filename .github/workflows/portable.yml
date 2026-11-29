@@ -50,12 +50,12 @@ jobs:
           python3 patch_icon.py ../package/Completionist/Completionist.exe
           cp '../OKU BENI.txt' ../README.md ../CHANGELOG.md ../ROADMAP.md ../package/Completionist/
           cd ../package
-          zip -qr Completionist_v0.7.0_Portable.zip Completionist
-          unzip -t Completionist_v0.7.0_Portable.zip
+          zip -qr Completionist_v0.7.1_Portable.zip Completionist
+          unzip -t Completionist_v0.7.1_Portable.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Completionist-v0.7.0-Portable
-          path: package/Completionist_v0.7.0_Portable.zip
+          name: Completionist-v0.7.1-Portable
+          path: package/Completionist_v0.7.1_Portable.zip
           if-no-files-found: error
 
   windows-smoke:
@@ -71,11 +71,11 @@ jobs:
         run: npm install --ignore-scripts --prefix "$env:RUNNER_TEMP/completionist-browser" playwright-core@1.55.0
       - uses: actions/download-artifact@v4
         with:
-          name: Completionist-v0.7.0-Portable
+          name: Completionist-v0.7.1-Portable
       - name: Run the packaged application on Windows
         shell: pwsh
         run: |
-          Expand-Archive -Path Completionist_v0.7.0_Portable.zip -DestinationPath smoke
+          Expand-Archive -Path Completionist_v0.7.1_Portable.zip -DestinationPath smoke
           $exe = Resolve-Path smoke/Completionist/Completionist.exe
           $app = Start-Process -FilePath $exe -ArgumentList '--serve' -PassThru
           try {
@@ -116,11 +116,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Completionist-v0.7.0-Portable
+          name: Completionist-v0.7.1-Portable
       - name: Stage release draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.7.0 >/dev/null 2>&1; then exit 0; fi
-          awk '/^## v0\.7\.0/{active=1;next} /^## /{active=0} active' CHANGELOG.md > release-notes.md
-          gh release create v0.7.0 Completionist_v0.7.0_Portable.zip --target "${GITHUB_SHA}" --title "Completionist v0.7.0" --notes-file release-notes.md --draft
+          if gh release view v0.7.1 >/dev/null 2>&1; then exit 0; fi
+          awk '/^## v0\.7\.1/{active=1;next} /^## /{active=0} active' CHANGELOG.md > release-notes.md
+          gh release create v0.7.1 Completionist_v0.7.1_Portable.zip --target "${GITHUB_SHA}" --title "Completionist v0.7.1" --notes-file release-notes.md --draft

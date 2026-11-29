@@ -29,6 +29,7 @@ async function run() {
       const {action,id,offset} = route.request().postDataJSON();
       let json;
       if (action==='recent') json=[fixture];
+      else if (action==='profile') json={User:'FixturePlayer',UserPic:'/UserPic/FixturePlayer.png',TotalPoints:1240,TotalSoftcorePoints:0};
       else if (action==='history') {
         offsets.push(offset);
         json={Total:3,Results:offset===0?[fixture,older]:[ended]};
@@ -38,7 +39,14 @@ async function run() {
         {...fixture,ID:id,NumAchievements:5,NumAwardedToUser:1,Achievements:achievements};
       await route.fulfill({json});
     });
+    await page.route('**/UserPic/FixturePlayer.png',route=>route.fulfill({
+      contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jL1sAAAAASUVORK5CYII=','base64'),
+    }));
     await page.goto(origin);
+    await page.getByRole('heading',{name:'Kütüphane',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Oyun rotası',exact:true}).click();
+    await page.getByRole('heading',{name:'Kütüphane',exact:true}).waitFor();
+    await page.getByRole('button',{name:/Grand Theft Auto: Vice City Stories/}).click();
     await page.getByRole('heading',{name:'Vice City Stories',exact:true}).waitFor();
     await page.locator('#mission').selectOption('2');
     await page.getByRole('button',{name:'Tamamladım',exact:true}).click();
@@ -51,7 +59,10 @@ async function run() {
     await page.getByLabel('Kullanıcı adı').fill('FixturePlayer');
     await page.getByLabel('Web API anahtarı').fill('fixture-key');
     await page.getByRole('button',{name:'Bağlan',exact:true}).click();
-    await page.getByRole('button',{name:'FixturePlayer',exact:true}).waitFor();
+    await page.locator('#account').getByText('FixturePlayer',{exact:true}).waitFor();
+    await page.locator('#account').getByText('1.240',{exact:true}).waitFor();
+    assert.equal(await page.locator('#account b').last().innerText(),'0');
+    assert.match(await page.locator('#account img').getAttribute('src'),/UserPic\/FixturePlayer.png$/);
     await page.getByRole('button',{name:'Kütüphane',exact:true}).click();
     await page.getByRole('button',{name:/Game without a set/}).waitFor();
     assert.deepEqual(offsets,[0,2]);
@@ -67,8 +78,12 @@ async function run() {
     const saved = await page.request.get(origin+'/api/state');
     const local = await saved.json();
     assert.equal(local.chapters[19191],1);
+    assert.equal(local.routeGame,19191);
     assert.ok(!JSON.stringify(local).includes('fixture-key'));
 
+    await page.getByRole('button',{name:'Kütüphane',exact:true}).click();
+    await page.getByRole('button',{name:'Oyun rotası',exact:true}).click();
+    await page.getByRole('heading',{name:'Def Jam: Fight for NY',exact:true}).waitFor();
     await page.getByRole('button',{name:'Kütüphane',exact:true}).click();
     await page.getByRole('button',{name:/Old game/}).click();
     await page.getByRole('heading',{name:'Oyun rotası',exact:true}).waitFor();

@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.7.1
+
+### Added
+
+- RetroAchievements account card with avatar, username, and separate Hardcore and Softcore point totals.
+
+### Changed
+
+- Compact game artwork, readable sans-serif typography, full-width desktop workspace, and a mint accent for the current objective.
+
+### Removed
+
+- Replaced the full-bleed game banner with a compact cover beside progress.
+
+### Fixed
+
+- Game Route now opens the last selected game. The library opens when no game has been selected.
+
 ## v0.7.0
 
 ### Added

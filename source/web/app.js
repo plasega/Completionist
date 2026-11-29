@@ -52,10 +52,10 @@ const copy = {
 };
 
 const $ = selector => document.querySelector(selector);
-const ui = {lang:'tr', last:0, storyDone:{}, checks:{}, manual:{},chapters:{}};
-const session = {credentials:null, recent:[], played:null, history:[], historyTask:null, historyError:false, progress:null, catalogs:new Map(), picks:[], busy:false};
+const ui = {lang:'tr', last:0, storyDone:{}, checks:{}, manual:{},chapters:{},routeGame:null};
+const session = {credentials:null, profile:null, recent:[], played:null, history:[], historyTask:null, historyError:false, progress:null, catalogs:new Map(), picks:[], busy:false};
 const catalogById = new Map(vcsCatalog.map(row => [row[0], row]));
-let page = 'route';
+let page = 'library';
 let selected = 'story';
 let search = '';
 let activeGame = null;
@@ -99,13 +99,27 @@ function render() {
     else button.removeAttribute('aria-current');
   });
   for (const lang of ['tr','en']) $('#' + lang).setAttribute('aria-pressed',String(ui.lang===lang));
-  $('#account').textContent = session.credentials?.user || t('account');
+  renderAccount();
   if (page === 'route') renderRoute();
   else if (page === 'library') renderLibrary();
   else if (page === 'suggestions') renderSuggestions();
   else renderGame();
 }
 
+function renderAccount() {
+  const account = $('#account');
+  const profile = session.profile;
+  const user = profile?.User || session.credentials?.user;
+  if (!user) { account.textContent=t('account'); return; }
+  const avatarPath = profile?.UserPic;
+  const avatar = typeof avatarPath==='string' && /^\/UserPic\/[a-z0-9_.-]+$/i.test(avatarPath)
+    ? 'https://media.retroachievements.org'+avatarPath : '';
+  const points = value => value!=null && Number.isFinite(Number(value)) && Number(value)>=0
+    ? Number(value).toLocaleString(ui.lang==='tr'?'tr-TR':'en-US') : '—';
+  account.innerHTML = `<span class="account-avatar">${avatar?`<img src="${esc(avatar)}" alt="">`:''}<span aria-hidden="true">${esc(user.slice(0,1).toUpperCase())}</span></span>
+    <span class="account-copy"><strong>${esc(user)}</strong><small>Hardcore <b>${points(profile?.TotalPoints)}</b> <span aria-hidden="true">·</span> Softcore <b>${points(profile?.TotalSoftcorePoints)}</b></small></span>`;
+  account.querySelector('img')?.addEventListener('error',event=>event.currentTarget.remove(),{once:true});
+}
 function metric(label, count, maximum, note='') {
   return `<div class="metric"><div class="metric-row"><span>${esc(label)}</span><small>${maximum ? `${count} / ${maximum}` : '—'}</small></div>${note?`<small class="metric-note">${esc(note)}</small>`: ''}<progress aria-label="${esc(label)}" value="${count}" max="${maximum || 1}"></progress></div>`;
 }
@@ -121,6 +135,7 @@ function renderRoute() {
   const next = nextIndex();
   const available = sideGuides.filter(item=>count>=item.after && completeMission(item.after-1) && !unlocked(item.id));
   const warnings = warningFor(missions[next],unlocked);
+  const lastComplete = missions.findLastIndex((_,i)=>i<next && completeMission(i));
   const ra = session.progress;
   const official = Math.max(positiveCount(ra?.NumAwardedToUser),positiveCount(ra?.NumAwardedToUserHardcore));
   const total = ra?.NumAchievements || vcsCatalog.length;
@@ -132,10 +147,12 @@ function renderRoute() {
     <div class="route-layout"><section class="center">
     <div class="section-title"><h2>${t('storyRoute')}</h2><label for="mission">${t('last')}<select id="mission">
     <option value="0">${t('newGame')}</option>${missions.map((name,i)=>`<option value="${i+1}" ${i+1===ui.last?'selected':''}>${esc(name)}</option>`).join('')}</select></label></div>
+    ${lastComplete>=0?`<div class="mission-row done-row"><span aria-hidden="true">✓</span><strong>${esc(missions[lastComplete])}</strong><small>${t('done')}</small></div>`:''}
     ${next<0 ? `<p class="next-card">${t('done')}</p>` : `<article class="next-card">
     <button type="button" class="next-copy" data-guide="story"><small>${t('next')}</small><strong>${esc(nextLabel())}</strong></button>
     <button type="button" class="primary" data-complete-mission="${next}">${t('completeNext')}</button></article>`}
     ${warnings.length ? `<section class="warning"><h3>${t('missable')}</h3><p>${t('lookOut')}</p><div class="cards">${warnings.map(row=>guideButton(row[0],row[1])).join('')}</div></section>` : ''}
+    ${next>=0&&next<missions.length-1?`<div class="mission-row pending-row"><span aria-hidden="true">○</span><span>${t('locked')}</span></div>`:''}
     ${available.length ? `<section class="group"><h3>${t('optional')}</h3><div class="cards">${available.map(item=>guideButton(item.id,L(...item.name))).join('')}</div></section>` : ''}
     <p class="content-note">${t('suggestedRoute')}</p>
     <details id="story-list"><summary>${t('allMissions')}</summary>${missions.map((name,i)=>`<label><input type="checkbox" data-story="${i}" ${completeMission(i)?'checked':''} ${i<ui.last?'disabled':''}> ${esc(name)}</label>`).join('')}</details>
@@ -249,18 +266,29 @@ async function suggest() {
     if (page==='suggestions') render();
   }
 }
-async function openGame(id) {
-  if (id===2762) { navigate('route'); return; }
+async function openGame(id,{force=false}={}) {
+  if (!Number.isSafeInteger(id) || id<=0) return;
+  if (ui.routeGame!==id) { ui.routeGame=id; saveState(); }
+  if (id===2762) { page='route'; render(); return; }
+  if (!force && activeGame?.id===id && (activeGame.game || activeGame.loading)) {
+    page='game';
+    render();
+    return;
+  }
   const entry = {id,summary:knownGames().find(game=>game.id===id) || {id,title:''}, selected:null, search:''};
   activeGame = entry;
   page = 'game';
   render();
+  if (!session.credentials) return;
+  entry.loading=true;
   try { entry.game = await ra('progress',id); }
   catch (error) { entry.error = error.message; }
+  finally { entry.loading=false; }
   if (page==='game' && entry===activeGame) render();
 }
 function navigate(target) {
-  page = target;
+  if (target==='route' && ui.routeGame) { void openGame(ui.routeGame); return; }
+  page = target==='route' ? 'library' : target;
   render();
   if (page==='suggestions' && session.credentials && !session.picks.length) void suggest();
   if (page==='library') refreshLibrary();
@@ -298,7 +326,7 @@ document.addEventListener('click', async event => {
   } else if (game) void openGame(Number(game));
   else if (button.id==='library-more') {library.limit+=36; preserveView(renderLibrary);}
   else if (button.id==='library-retry') {refreshLibrary(); renderLibrary();}
-  else if (button.id==='game-retry') void openGame(activeGame.id);
+  else if (button.id==='game-retry') void openGame(activeGame.id,{force:true});
   else if (button.id==='tr' || button.id==='en') { ui.lang=button.id; saveState(); render(); }
   else if (button.id==='account') {
     if (session.busy) return;
@@ -356,9 +384,15 @@ $('#connect').addEventListener('submit',async event => {
   try {
     const data = await ra('recent',0,0,credentials);
     if (!Array.isArray(data)) throw new Error(t('failed'));
-    Object.assign(session,{credentials,recent:data.map(libraryGame).filter(game=>game.id),played:null,history:[],historyTask:null,historyError:false,progress:null,picks:[]});
+    Object.assign(session,{credentials,profile:null,recent:data.map(libraryGame).filter(game=>game.id),played:null,history:[],historyTask:null,historyError:false,progress:null,picks:[]});
     if ($('#credentials').open) $('#credentials').close();
     render();
+    void ra('profile',0,0,credentials).then(profile=>{
+      if (session.credentials!==credentials) return;
+      session.profile=profile;
+      renderAccount();
+    }).catch(()=>{});
+    if (page==='game' && ui.routeGame) void openGame(ui.routeGame,{force:true});
     try {
       const progress = await ra('progress',2762,0,credentials);
       if (session.credentials===credentials) session.progress=progress;
@@ -387,6 +421,7 @@ async function initialize() {
     if (!response.ok) throw Error();
     const state = await response.json();
     if (state.lang==='en') ui.lang='en';
+    if (Number.isSafeInteger(state.routeGame) && state.routeGame>0) ui.routeGame=state.routeGame;
     if (Number.isInteger(state.last)) ui.last=Math.max(0,Math.min(missions.length,state.last));
     for (const key of ['storyDone','checks','manual','chapters']) {
       if (state[key] && typeof state[key]==='object' && !Array.isArray(state[key])) ui[key]=state[key];

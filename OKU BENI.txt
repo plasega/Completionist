@@ -1,4 +1,4 @@
-COMPLETIONIST v0.7.0
+COMPLETIONIST v0.7.1
 Windows x64
 
 ZIP dosyasını yazılabilir bir klasöre çıkar ve Completionist.exe dosyasını aç.
