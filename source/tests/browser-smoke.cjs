@@ -40,7 +40,7 @@ async function run() {
       await route.fulfill({json});
     });
     await page.route('**/UserPic/FixturePlayer.png',route=>route.fulfill({
-      contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jL1sAAAAASUVORK5CYII=','base64'),
+      contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGMsfrKGgYGBiYGBgYGBAQAYFQIHFpcaegAAAABJRU5ErkJggg==','base64'),
     }));
     await page.goto(origin);
     await page.getByRole('heading',{name:'Kütüphane',exact:true}).waitFor();
