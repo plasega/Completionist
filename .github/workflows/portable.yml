@@ -44,7 +44,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y binutils-mingw-w64-x86-64
-          x86_64-w64-mingw32-windres icon.rc -O coff -o icon_windows_amd64.syso
+          x86_64-w64-mingw32-windres --preprocessor=cpp icon.rc -O coff -o icon_windows_amd64.syso
           mkdir -p ../package/Completionist
           go build -buildvcs=false -ldflags='-s -w -H=windowsgui' -o ../package/Completionist/Completionist.exe .
           python3 patch_icon.py ../package/Completionist/Completionist.exe
@@ -58,9 +58,43 @@ jobs:
           path: package/Completionist_v0.6.0_Portable.zip
           if-no-files-found: error
 
+  windows-smoke:
+    needs: portable
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Completionist-v0.6.0-Portable
+      - name: Run the packaged application on Windows
+        shell: pwsh
+        run: |
+          Expand-Archive -Path Completionist_v0.6.0_Portable.zip -DestinationPath smoke
+          $exe = Resolve-Path smoke/Completionist/Completionist.exe
+          $app = Start-Process -FilePath $exe -ArgumentList '--serve' -PassThru
+          try {
+            $socket = $null
+            for ($attempt = 0; $attempt -lt 30 -and !$socket; $attempt++) {
+              $socket = Get-NetTCPConnection -OwningProcess $app.Id -State Listen -ErrorAction SilentlyContinue |
+                Where-Object LocalAddress -eq '127.0.0.1' | Select-Object -First 1
+              if (!$socket) { Start-Sleep -Milliseconds 500 }
+            }
+            if (!$socket) { throw 'No loopback listener appeared.' }
+            $origin = "http://127.0.0.1:$($socket.LocalPort)"
+            if ((Invoke-WebRequest "$origin/").Content -notmatch 'Completionist') { throw 'Could not load the UI.' }
+            $headers = @{ Origin = $origin }
+            Invoke-WebRequest "$origin/api/state" -Method Put -Headers $headers -ContentType 'application/json' -Body '{"last":3}'
+            Invoke-WebRequest "$origin/api/state" -Method Put -Headers $headers -ContentType 'application/json' -Body '{"last":4}'
+            if ((Invoke-RestMethod "$origin/api/state").last -ne 4) { throw 'Progress did not persist.' }
+            if (!(Test-Path smoke/Completionist/CompletionistData/progress.json)) { throw 'Progress was not written beside the EXE.' }
+            Invoke-WebRequest "$origin/api/quit" -Method Post -Headers $headers
+            if (!$app.WaitForExit(10000)) { throw 'The app did not exit.' }
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id -Force }
+          }
+
   draft:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.draft_release))
-    needs: portable
+    needs: [portable, windows-smoke]
     runs-on: ubuntu-latest
     permissions:
       contents: write
