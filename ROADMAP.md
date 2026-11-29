@@ -1,20 +1,14 @@
 # Roadmap
 
-## Shipped in v0.5.0
+## v0.6.0
 
-- Prefer Chrome app mode with a portable profile and cache.
-- Cover all 55 GTA IV Steam achievements and track main-game completion separately.
-- Recommend available goals by campaign and story stage.
-- Offer three refreshable RetroAchievements recommendations.
-- Provide optional GitHub Sponsors support in Settings.
-- Preserve archive data and shutdown behavior while removing bulk Steam sync.
+- RetroAchievements-only portable desktop app with Turkish and English UI.
+- Vice City Stories PS2 story route, an offline checklist, and live achievement progress.
+- Three recommendations based on RetroAchievements play history.
 
-## Future work
+## Planned
 
-- Expand verified game-specific completion guides.
-- Improve save tools with validated formats and backups.
-- Improve edition matching and artwork.
-- Explore custom achievements for unsupported games (deferred).
-- Review licensing, artwork redistribution rights, privacy and security before public distribution.
-
-Plans are not release commitments.
+- Expand mission-specific unlock conditions, alternate approaches, and retry guidance for the Vice City Stories PS2 set.
+- Break the in-game 100% categories into granular tasks with verified locations where applicable.
+- Add curated story routes for additional RetroAchievements games.
+- Add in-app backups and restore, plus an opt-in check for published releases.

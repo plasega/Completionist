@@ -2,10 +2,16 @@ name: Build portable Windows package
 
 on:
   push:
+    branches: [main]
     paths: ['source/**', '.github/workflows/portable.yml']
   pull_request:
     paths: ['source/**', '.github/workflows/portable.yml']
   workflow_dispatch:
+    inputs:
+      draft_release:
+        description: Stage the tested ZIP as a draft release
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,15 +28,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Go checks
+      - name: Go and JavaScript checks
         working-directory: source
         run: |
           go test ./...
           go vet ./...
-      - name: JavaScript syntax checks
-        working-directory: source
-        run: |
           for script in web/*.js; do node --check "$script"; done
+          node --test tests/*.test.cjs
       - name: Build and package
         working-directory: source
         env:
@@ -38,15 +42,37 @@ jobs:
           GOARCH: amd64
           CGO_ENABLED: '0'
         run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils-mingw-w64-x86-64
+          x86_64-w64-mingw32-windres icon.rc -O coff -o icon_windows_amd64.syso
           mkdir -p ../package/Completionist
           go build -buildvcs=false -ldflags='-s -w -H=windowsgui' -o ../package/Completionist/Completionist.exe .
           python3 patch_icon.py ../package/Completionist/Completionist.exe
-          cp '../OKU BENI.txt' ../package/Completionist/
-          mkdir -p ../package/Completionist/source
-          cp -r . ../package/Completionist/source/
+          cp '../OKU BENI.txt' ../README.md ../CHANGELOG.md ../ROADMAP.md ../package/Completionist/
           cd ../package
-          zip -qr Completionist_Portable.zip Completionist
+          zip -qr Completionist_v0.6.0_Portable.zip Completionist
+          unzip -t Completionist_v0.6.0_Portable.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Completionist-Portable
-          path: package/Completionist_Portable.zip
+          name: Completionist-v0.6.0-Portable
+          path: package/Completionist_v0.6.0_Portable.zip
+          if-no-files-found: error
+
+  draft:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.draft_release))
+    needs: portable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Completionist-v0.6.0-Portable
+      - name: Stage release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.6.0 >/dev/null 2>&1; then exit 0; fi
+          awk '/^## v0\.6\.0/{active=1;next} /^## /{active=0} active' CHANGELOG.md > release-notes.md
+          gh release create v0.6.0 Completionist_v0.6.0_Portable.zip --target "${GITHUB_SHA}" --title "Completionist v0.6.0" --notes-file release-notes.md --draft

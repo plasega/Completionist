@@ -1,7 +1,7 @@
 # Go's internal PE linker can omit the section-relative resource RVA addends.
 # Repair each icon leaf using its exact payload from our ICO, and verify the bytes.
 import sys,struct,pathlib
-p=pathlib.Path(sys.argv[1]); b=bytearray(p.read_bytes()); ico=(pathlib.Path(__file__).parent/'icon.ico').read_bytes()
+p=pathlib.Path(sys.argv[1]); b=bytearray(p.read_bytes()); ico=(pathlib.Path(__file__).parent/'web'/'icon.ico').read_bytes()
 pe=struct.unpack_from('<I',b,60)[0]; n=struct.unpack_from('<H',b,pe+6)[0]; table=pe+24+struct.unpack_from('<H',b,pe+20)[0]
 for i in range(n):
  s=table+i*40

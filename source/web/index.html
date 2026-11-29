@@ -1,1 +1,48 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Completionist</title><link rel="icon" href="icon.ico"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="gta-guide.css"></head><body><aside><div class="brand"><img src="icon.ico" width="32" height="32" alt=""><div>COMPLETIONIST<small>KİŞİSEL OYUN ARŞİVİ</small></div></div><div class="sectionlabel">KÜTÜPHANE</div><nav id="nav"></nav><div class="asidefoot"><span class="dot"></span> Yerel arşiv · v0.5.0<br><small>Verilerin seninle kalır.</small></div></aside><main><header><div><span class="crumb">KÜTÜPHANE / </span><span id="crumb">ANA SAYFA</span></div><div class="actions"><span id="saveStatus">● Yerel</span><button id="refresh">↻ Steam</button><button id="quit">⏻ Çıkış</button></div></header><div id="content"><p>Yükleniyor…</p></div><footer>COMPLETIONIST / PORTABLE EDITION <span>v0.5.0</span></footer></main><div id="toast" role="status"></div><script src="app.js"></script><script src="upgrade.js"></script><script src="archive.js"></script><script src="versions.js"></script><script src="archive-sections.js"></script><script src="journal.js"></script><script src="gta-guide-data.js"></script><script src="gta-guide.js"></script><script src="retro-recommendations.js"></script><script src="lifecycle.js"></script></body></html>
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Completionist</title>
+  <link rel="icon" href="/icon.ico">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/vcs-catalog.js"></script>
+  <script defer src="/vcs-guide.js"></script>
+  <script defer src="/route.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content" data-text="skip"></a>
+  <aside class="sidebar">
+    <a class="brand" href="#route"><img src="/icon.ico" alt="">Completionist</a>
+    <nav aria-label="Completionist">
+      <button type="button" data-page="library"><span aria-hidden="true">▤</span><span data-text="library"></span></button>
+      <button type="button" data-page="route"><span aria-hidden="true">⌁</span><span data-text="route"></span></button>
+      <button type="button" data-page="suggestions"><span aria-hidden="true">✧</span><span data-text="suggestions"></span></button>
+    </nav>
+    <footer>
+      <a href="https://github.com/sponsors/plasega" target="_blank" rel="noopener" data-text="support"></a>
+      <button type="button" id="exit" data-text="exit"></button>
+    </footer>
+  </aside>
+  <div class="workspace">
+    <header class="toolbar">
+      <button type="button" id="account" data-text="account"></button>
+      <div class="languages" aria-label="Language"><button type="button" id="tr" lang="tr">TR</button><button type="button" id="en" lang="en">EN</button></div>
+    </header>
+    <main id="content" tabindex="-1"></main>
+    <p id="notice" role="status" hidden></p>
+  </div>
+  <dialog id="credentials">
+    <form id="connect">
+      <h2 data-text="account"></h2>
+      <label><span data-text="username"></span><input name="username" maxlength="64" autocomplete="username" required></label>
+      <label><span data-text="apiKey"></span><input type="password" name="apiKey" maxlength="128" autocomplete="off" required></label>
+      <p data-text="sessionKey"></p>
+      <p><a href="https://retroachievements.org/settings" target="_blank" rel="noopener" data-text="keyLink"></a></p>
+      <div class="actions"><button type="button" id="cancel" data-text="cancel"></button><button type="submit" class="primary" data-text="connect"></button></div>
+      <p id="connection-error" role="alert" hidden></p>
+    </form>
+  </dialog>
+</body>
+</html>

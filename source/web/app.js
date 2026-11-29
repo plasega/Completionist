@@ -1,57 +1,353 @@
 'use strict';
-const $=s=>document.querySelector(s), E=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])), norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''), pct=(a,b)=>b?Math.round(a/b*10000)/100:0, fmt=n=>Number(n||0).toLocaleString('tr-TR',{maximumFractionDigits:2}), bar=n=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,n))}%"></i></div>`, safeURL=s=>{try{let u=new URL(s);return u.protocol==='https:'?u.href:''}catch{return ''}}, img=(s,cls='cover')=>safeURL(s)?`<img class="${cls}" src="${E(safeURL(s))}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:'';
-const gta='steam:12210', statusList=['Oynanıyor','Sırada','Bitirildi','%100','Beklemede','Bırakıldı'];
-const tasks=[['story','Ana hikâye',1,'Seçtiğin hikâye rotasındaki finali tamamla.'],['delivery','Little Jacob teslimatları',10,'Telefondan iş iste.'],['export','Brucie araç siparişleri',10,'E-postaları yanıtla.'],['races','Farklı yarış parkurları',9,'Brucie’yi ara ve dokuz farklı parkuru birer kez kazan. Steam başarımında ise toplam 20 galibiyet gerekir.'],['stevie','Stevie araçları',30,'SMS ile gelen araçları teslim et.'],['assassin','Suikast görevleri',9,'Hikâye ilerledikçe açılır.'],['wanted','Most Wanted',30,'Polis bilgisayarındaki aranan kişiler.'],['crimes','Current Crimes',20,'Polis bilgisayarındaki güncel suç görevleri.'],['random','Rastgele karşılaşmalar',16,'Brian (3), Eddie (2), Gracie (1), Hossan (1), Ilyena (1), Marnie (2), Mel (1), Pathos (2), Real Badman (1) ve Sara (2).'],['jacob','Little Jacob aktiviteleri ve özel hizmet',1,'Telefonundaki bütün ortak etkinlik türlerini en az bir kez yap. Ardından beğeni %75’e ulaşınca özel hizmet için aramayı bekle.'],['brucie','Brucie aktiviteleri ve özel hizmet',1,'Telefonundaki bütün ortak etkinlik türlerini en az bir kez yap. Ardından beğeni %75’e ulaşınca özel hizmet için aramayı bekle.'],['packie','Packie aktiviteleri ve özel hizmet',1,'Telefonundaki bütün ortak etkinlik türlerini en az bir kez yap. Ardından beğeni %75’e ulaşınca özel hizmet için aramayı bekle.'],['pool','Bilardo galibiyeti',1,'Bilgisayar rakibine karşı bir tam oyun kazan.'],['darts','Dart galibiyeti',1,'Bir oyun kazan.'],['bowling','Bowling galibiyeti',1,'Bilgisayar rakibine karşı tam oyun seç ve kazan.'],['qub','QUB3D rekoru',1,'QUB3D makinesinde 10.950 puanı geç ve oyunu bitir.'],['pigeons','Güvercinler',200,'Numaralı kontrol listesi ile takip et.'],['jumps','Akrobatik atlayışlar',50,'Numaralı kontrol listesi ile takip et.']];
-let S,settings={},page='home',filter='all',episode='all',query='',gameSelect='', timer, persist=Promise.resolve(),busy=false, rawgResults=[],gridResults=[];let defaults;
-async function api(path,body){let r=await fetch('/api/'+path,{method:body===undefined?'GET':'POST',headers:{'X-Completionist':'1','Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});let j=await r.json();if(!r.ok||j.error)throw Error(j.error||'İşlem başarısız');return j}
-function toast(s){$('#toast').textContent=s;$('#toast').style.display='block';clearTimeout(timer);timer=setTimeout(()=>$('#toast').style.display='none',5000)}
-function save(){const snapshot=JSON.parse(JSON.stringify(S));$('#saveStatus').textContent='◌ Kaydediliyor';persist=persist.catch(()=>{}).then(()=>api('state',snapshot)).then(()=>{$('#saveStatus').textContent='● Kaydedildi'}).catch(e=>{$('#saveStatus').textContent='⚠ Kayıt hatası';toast(e.message)});return persist}
-function change(){save();render()}
-function G(){return S.games.find(x=>x.id===gta)}function active(){return S.games.find(x=>x.id===gameSelect)||null}function achieved(g){return (g.ach||[]).filter(x=>x.done).length}function total(g){return g.ach?.length||g.total||0}function earned(g){return g.ach?.length?achieved(g):g.earned||0}function getTask(k){if(k==='pigeons'||k==='jumps')return S.markers[k].length;return S.tasks[k]??null}function next(){return G().ach.find(a=>!a.done&&a.group==='GTA IV'&&norm(a.name)===norm('Driving Mr. Bellic'))||G().ach.find(a=>!a.done&&a.group==='GTA IV'&&!['Liberty City Minute','Key To The City'].includes(a.name))||G().ach.find(a=>!a.done)}function completed(){return achieved(G())===55&&Number(G().progress)===100&&S.episodeProgress.TLAD===100&&S.episodeProgress.TBoGT===100}
-const nav=[['home','⌂','Ana sayfa'],['library','▤','Oyun arşivi'],['ach','🏆','Başarımlar'],['check','☑','Tamamlama listesi'],['pigeons','◉','Güvercinler'],['jumps','↗','Akrobatik atlayışlar'],['stats','▥','İstatistikler'],['guide','▧','Rehber'],['episodes','◈','Ek paketler'],['settings','⚙','Ayarlar']];
-function go(p){page=p;query='';filter='all';episode='all';render();window.scrollTo(0,0)}
-function header(title,sub){return `<div class="pagehead"><h1>${E(title)}</h1><p class="muted">${E(sub)}</p></div>`}
-function statsHTML(){let g=G();return [['Oynama süresi',g.time],['Tamamlanan görev',g.missions],['Başarısız görev',g.failed],['Ölüm sayısı',g.deaths],['Tutuklanma',g.arrests],['Mevcut para','$'+fmt(g.cash)],['Hile sayısı',g.cheats]].map(([k,v])=>`<div class="statrow"><span class="muted">${E(k)}</span><b>${E(v)}</b></div>`).join('')}
-function tile(k,title,max){let v=getTask(k);return `<div class="panel tile"><div class="muted">${E(title)}</div><div class="count">${v===null?'—':v} <small>/ ${max}</small></div>${bar(pct(v||0,max))}</div>`}
 
-function home(){let g=G(),n=next(),a=achieved(g),hero=safeURL(S.hero);return `<div class="hero ${hero?'custom':''}" ${hero?`style="--hero:url('${E(hero.replace(/'/g,'%27'))}')"`:''}><div class="herofoot"><span class="pill">${E(g.status)} · STEAM · 2008</span><small>THE COMPLETE EDITION</small></div></div><div class="dashboard"><div class="stack"><div class="grid"><div class="panel"><div class="muted">🏆 Başarım ilerlemesi</div><div class="big gold">${a} / 55 <small style="font-size:15px">%${fmt(pct(a,55))}</small></div>${bar(pct(a,55))}</div><div class="panel"><div class="muted">◈ Oyun ilerlemesi</div><div class="big">%${fmt(g.progress)}</div>${bar(g.progress ?? 0)}</div></div><div class="panel target"><div class="eyebrow gold">✦ SIRADAKİ HEDEF</div><h2>${E(n ? (gtaEntry(n).kind==='hikaye'?'Ana hikâyede ilerle':n.name) : 'Liberty City rehberi')}</h2><p>${E(n ? gtaEntry(n).method : 'Hikâye aşamanı seç ve açık hedefleri gör.')}</p>${n?`<div class="split"><small>${norm(n.name)===norm('Driving Mr. Bellic')?'Kaçırılabilir · Roman’ın hizmeti açılınca önceliklendir':'Önerilen hedef'}</small><button class="primary" data-go="guide">Rehberi aç →</button></div>`:''}</div><h2 style="margin:0">%100 tamamlama</h2><div class="grid3">${tile('story','Ana hikâye',1)}${tile('delivery','Teslimatlar',10)}${tile('wanted','Most Wanted',30)}${tile('pigeons','Güvercinler',200)}${tile('jumps','Atlayışlar',50)}${tile('random','Karşılaşmalar',16)}</div><button data-go="check">Tüm kontrol listesini aç →</button></div><div class="stack"><div class="panel"><h3>▥ Genel istatistikler</h3>${statsHTML()}<button style="margin-top:12px;width:100%" data-go="stats">İstatistik güncelle</button></div><div class="panel"><h3>🏆 Son başarımlar</h3>${g.ach.filter(x=>x.done).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,4).map(x=>`<div class="statrow"><span>${E(x.name)}</span><span class="gold">✓</span></div>`).join('')}</div><div class="panel"><h3>Arşiv durumu</h3><div class="statrow"><span>Oyun</span><b>${S.games.length}</b></div><div class="statrow"><span>%100</span><b>${S.games.filter(g=>g.status==='%100').length}</b></div></div></div></div><div class="panel" style="margin-top:18px">${recHTML()}</div>`}
-function achPage(){let g=active(),list=g.ach||[];return header('Başarımlar','Steam ve yerel takip • Tamamladıklarını işaretle, sıradaki hedefi belirle.')+`<div class="panel"><div class="split"><div><h2>${E(g.name)}</h2><span class="gold">${earned(g)} / ${total(g)} · %${fmt(pct(earned(g),total(g)))}</span></div><button data-action="syncGame">↻ Steam ile eşitle</button></div>${bar(pct(earned(g),total(g)))}<div class="toolbar"><select id="gameSelect">${S.games.map(x=>`<option value="${E(x.id)}" ${x.id===g.id?'selected':''}>${E(x.name)}</option>`).join('')}</select><input id="search" placeholder="Başarım ara..." value="${E(query)}"><select id="filter"><option value="all">Tümü</option><option value="locked" ${filter==='locked'?'selected':''}>Kilitli</option><option value="done" ${filter==='done'?'selected':''}>Açılan</option></select>${g.id===gta?`<select id="episode">${['all','GTA IV','TLAD','TBoGT'].map(x=>`<option ${x===episode?'selected':''} value="${x}">${x==='all'?'Tüm bölümler':x}</option>`).join('')}</select>`:''}</div><div id="achList">${achRows(list)}</div></div>`}
-function achRows(list){let items=list.filter(x=>(filter==='all'||(filter==='done')===!!x.done)&&(episode==='all'||x.group===episode)&&norm(x.name+' '+x.desc).includes(norm(query)));return items.map(x=>`<div class="achrow"><div class="medal ${x.done?'done':''}">${safeURL(x.done?x.icon:x.gray||x.icon)?img(x.done?x.icon:x.gray||x.icon,''):(x.done?'🏆':'◇')}</div><div><h4>${E(x.name)} <small>· ${E(x.group||'Steam')}</small> ${norm(x.name)===norm('Driving Mr. Bellic')?'<span class="pill">Kaçırılabilir</span>':''}</h4><p>${E(x.desc)}</p>${x.date?`<small>${E(x.date.slice(0,10))} · ${E(x.source||'Yerel')}</small>`:''}</div><input type="checkbox" data-ach="${E(x.name)}" ${x.done?'checked':''} aria-label="${E(x.name)}"></div>`).join('')||'<div class="empty">Başarım bulunamadı. Steam oyunu ise eşitleyebilirsin.</div>'}
-function checkPage(){return header('Tamamlama listesi','Ana GTA IV kaydının %100 gereksinimleri. Bilinmeyen değerler “—” olarak gösterilir.')+`<div class="panel"><div class="split"><h2>Oyun içi ilerleme: ${G().progress == null ? "—" : "%" + fmt(G().progress)}</h2><button data-go="stats">Güncelle</button></div>${bar(G().progress)}<p class="muted">Yüzdeyi oyun içi Stats → Game Progress ekranından kaydet. Kutular ve sayaçlar kontrol listene aittir.</p><p><a href="https://www.gtabase.com/grand-theft-auto-iv/100-completion-gta4" target="_blank" rel="noopener">Etkinlik rotaları ve %100 ayrıntıları ↗</a></p>${tasks.map(([k,t,max,d])=>`<div class="checkline"><label><b>${E(t)}</b><small>${E(d)}</small></label>${['pigeons','jumps'].includes(k)?`<button data-go="${k}">${getTask(k)}/${max} →</button>`:max===1?`<input type="checkbox" data-task="${k}" ${getTask(k)===1?'checked':''}>`:`<input type="number" min="0" max="${max}" data-task="${k}" value="${getTask(k)??''}" placeholder="—"> <small>/ ${max}</small>`}</div>`).join('')}</div>`}
-function markerPage(k){let max=k==='pigeons'?200:50;return header(k==='pigeons'?'Güvercinler':'Akrobatik atlayışlar','Kendi rota numaralandırmana göre tamamlananları işaretle. Harita bağlantısı ayrı açılır.')+`<div class="panel"><div class="split"><div class="big gold">${S.markers[k].length} / ${max}</div><a href="https://gta-4-map.com/" target="_blank" rel="noopener">Harici Liberty City haritası ↗</a></div>${bar(pct(S.markers[k].length,max))}<div class="numbergrid">${Array.from({length:max},(_,i)=>`<button class="${S.markers[k].includes(i+1)?'checked':''}" data-marker="${i+1}">${i+1}${S.markers[k].includes(i+1)?' ✓':''}</button>`).join('')}</div><p class="muted">Numaralar koordinatla eşlenmemiş kişisel kontrol kutularıdır.</p></div>`}
-function statsPage(){let g=G();return header('İstatistikler','Oyunun duraklatma menüsündeki değerleri kaydet.')+`<form id="statsForm" class="panel formgrid">${[['progress','Oyun ilerlemesi (%)','number'],['time','Oynama süresi (SS:DD:SS)','text'],['missions','Geçilen görevler','number'],['failed','Başarısız görev','number'],['cash','Mevcut para','number'],['deaths','Ölüm','number'],['arrests','Tutuklanma','number'],['cheats','Hile sayısı','number']].map(([k,l,t])=>`<div class="field"><label>${l}</label><input name="${k}" type="${t}" value="${E(g[k])}" ${t==='number'?`min="0" step="${k==='progress'?'.01':'1'}" ${k==='progress'?'max="100"':''}`:''} required></div>`).join('')}<button class="primary full">Kaydet</button></form><div class="notice">Save analizi bu sürümde otomatik değil; mevcut kayıt dosyalarına hiçbir değişiklik yapılmaz.</div>`}
-function episodesPage(){return header('Ek paketler','Her bölümün oyun içi yüzdesi ayrı tutulur.')+`<div class="grid">${['TLAD','TBoGT'].map((k,i)=>`<div class="panel"><h2>${i?'The Ballad of Gay Tony':'The Lost and Damned'}</h2><div class="big gold">${G().ach.filter(x=>x.group===k&&x.done).length} / ${i?10:5}</div>${bar(pct(G().ach.filter(x=>x.group===k&&x.done).length,i?10:5))}<p>Oyun içi ilerleme (%)</p><input type="number" data-ep="${k}" min="0" max="100" step=".01" value="${S.episodeProgress[k]??''}" placeholder="—"><button data-action="episodeAch" data-id="${k}">Başarımlar →</button></div>`).join('')}</div>`}
-function library(){let items=S.games.filter(g=>norm(g.name+' '+g.platform+' '+g.status).includes(norm(query)));return header('Oyun arşivi','Backlog • Oynananlar, bitenler ve sıradaki oyunlar.')+`<div class="toolbar"><input id="libSearch" placeholder="Arşivde ara..." value="${E(query)}"><button data-action="owned">Steam kütüphanesi aktar</button><button data-action="retro">RetroAchievements aktar</button><button data-action="add">+ Oyun ekle</button></div><div class="grid3" id="libList">${libCards(items)}</div><div class="panel" style="margin-top:16px"><h2>RAWG oyun keşfi</h2><form id="rawgForm" class="toolbar"><input name="q" placeholder="Oyun adı" required><button>Ara</button></form><small>Oyun bilgileri: <a href="https://rawg.io/" target="_blank" rel="noopener">RAWG</a></small><div class="grid3">${rawgResults.map((r,i)=>`<div class="panel gamecard">${img(r.background_image)}<h3>${E(r.name)}</h3><small>${E(r.released||'')}</small><button data-action="rawgAdd" data-id="${i}">Arşive ekle</button></div>`).join('')}</div></div>`}
-function libCards(items){return items.map(g=>`<div class="panel gamecard">${g.id===gta?'<img class="cover" src="hero.jpg">':img(g.cover)}<div class="split"><h3>${E(g.name)}</h3><small>${E(g.platform)}</small></div><select data-status="${E(g.id)}">${statusList.map(s=>`<option ${g.status===s?'selected':''}>${s}</option>`).join('')}</select><small>${total(g)?`${earned(g)} / ${total(g)} başarım`:'Başarım verisi henüz yok'}${g.hardcore!=null?` · Hardcore ${g.hardcore}`:''}</small>${bar(pct(earned(g),total(g)))}<button data-action="gameAch" data-id="${E(g.id)}">Başarımlar →</button>${g.id!==gta?`<button data-action="remove" data-id="${E(g.id)}">Arşivden kaldır</button>`:''}</div>`).join('')||'<div class="empty">Oyun bulunamadı.</div>'}
-function guide(){let n=next();return header('Oyun rehberi','Spoilerı azaltan sıralı GTA IV hedefleri.')+`<div class="panel target"><div class="eyebrow gold">ŞİMDİ</div><h2>${E(n?.name||'Tüm başarımlar tamamlandı')}</h2><p>${E(n?.desc||'Ek paket ve ana oyun yüzdelerini doğrula.')}</p><p>Roman ile dostluk oranın yeterli seviyede; taksi hizmeti yeniden etkinleştiğinde telefonunu kontrol et. Bu başarımı hikâyenin sonuna bırakma.</p></div><div class="panel" style="margin-top:14px"><h2>Önerilen rota</h2>${['Roman’ın taksi hizmeti ve diğer arkadaşlık yetenekleri','Bowling, dart ve bilardo başarımları','Hikâyede ilerle, yeni bölgeleri aç','Yan görevler ve polis bilgisayarı işleri','Güvercinler, atlayışlar ve köprüler','Ana oyunu %100 tamamla; ardından iki ek paket'].map((x,i)=>`<div class="statrow"><span>${i+1}. ${E(x)}</span></div>`).join('')}<p class="muted">Liberty City Minute zaman sınırı var; senin tercihinle öncelik dışı. Süreyi değiştirmek başarıma garanti vermez.</p><a href="https://steamcommunity.com/achievements/12210" target="_blank" rel="noopener">Resmî Steam listesi ↗</a> · <a href="https://gta.fandom.com/wiki/100%25_Completion_in_Grand_Theft_Auto_IV" target="_blank" rel="noopener">%100 gereksinimleri ↗</a></div>`}
-function settingsPage(){return header('Ayarlar','Anahtarlar yalnızca yerel program klasöründe tutulur. Boş bırakırsan mevcut anahtar korunur.')+`<form id="settingsForm" class="panel formgrid"><div class="field"><label>Steam profil adı veya SteamID64</label><input name="steamUser" value="${E(settings.steamUser||'')}"></div><div class="field"><label>RetroAchievements kullanıcı adı</label><input name="retroUser" value="${E(settings.retroUser||'')}"></div>${[['steamKey','Steam'],['retroKey','RetroAchievements'],['rawgKey','RAWG'],['gridKey','SteamGridDB']].map(([k,n])=>`<div class="field"><label>${n} API anahtarı ${settings[k]?'· Kayıtlı':''}</label><input type="password" autocomplete="off" name="${k}" placeholder="${settings[k]?'Değiştirmek için yeni anahtar':'API anahtarını gir'}"></div>`).join('')}<button class="primary full">Ayarları kaydet</button></form><div class="panel" style="margin-top:14px"><h2>Taşınabilir veri</h2><p style="word-break:break-all">${E(settings.dataPath||'Program klasörü/data')}</p><p class="muted">Kütüphane JSON dosyası, ayarlar ve bir önceki kayıt yedeği burada saklanır. API anahtarları düz metin yerel ayar dosyasındadır; kimseyle paylaşma. Program klasörünü D: veya E: sürücüsünde tut.</p><div class="toolbar"><button data-action="export">Arşivi JSON dışa aktar</button><button data-action="grid">SteamGridDB kapaklarını getir</button><button data-action="resetHero">Varsayılan kapağa dön</button></div><div class="grid3">${gridResults.map((x,i)=>`<div class="panel gamecard">${img(x.url)}<button data-action="hero" data-id="${i}">Bu kapağı kullan</button></div>`).join('')}</div></div>`}
-function render(){if(!S)return;$('#nav').innerHTML=nav.map(([id,icon,label])=>`<button data-go="${id}" class="${page===id?'active':''}"><span>${icon}</span>${label}${id==='ach'?` (${achieved(G())}/55)`:''}</button>`).join('');$('#crumb').textContent=(nav.find(x=>x[0]===page)?.[2]||page).toLocaleUpperCase('tr');$('#content').innerHTML=({home,ach:achPage,check:checkPage,pigeons:()=>markerPage('pigeons'),jumps:()=>markerPage('jumps'),stats:statsPage,episodes:episodesPage,library,guide,settings:settingsPage}[page]||home)()}
-function addGame(g){let old=S.games.find(x=>x.id===g.id);if(old){Object.assign(old,Object.fromEntries(Object.entries(g).filter(([k,v])=>!['status','notes','ach'].includes(k)&&v!==undefined)));return old}S.games.push({...g,status:g.status||'Sırada',ach:g.ach||[]});return S.games.at(-1)}
-async function sync(id=gta){if(!id.startsWith('steam:'))throw Error('Bu oyun Steam hesabına bağlı değil');let g=S.games.find(x=>x.id===id),v=await api('steam?app='+encodeURIComponent(id.split(':')[1]),{}),rows=v.playerstats?.achievements||[],schema=v.schema||[];if(!rows.length)throw Error('Steam başarım listesi boş');let index=new Map((g.ach||[]).map(x=>[norm(x.name),x]));for(let r of rows){let sc=schema.find(x=>x.name===r.apiname)||{},name=sc.displayName||r.name||r.apiname;let old=index.get(norm(name))||(g.ach||[]).find(x=>x.api===r.apiname);let date=r.unlocktime?new Date(r.unlocktime*1000).toISOString():'';if(!old&&id===gta){old=g.ach.find(a=>gtaAchievementKey(a.name)===gtaAchievementKey(name));}if(old){old.api=r.apiname;old.done=!!r.achieved;old.date=date;old.source='Steam';old.icon=sc.icon||old.icon;old.gray=sc.icongray||old.gray}else if(id!==gta){g.ach.push({name,api:r.apiname,desc:sc.description||r.description||'Steam açıklaması mevcut değil',group:'Steam',done:!!r.achieved,date,source:'Steam',icon:sc.icon,gray:sc.icongray})}}g.synced=new Date().toISOString();if(id===gta&&achieved(g)===55&&completed())g.status='%100';change();toast('Steam başarımları eşitlendi: '+achieved(g)+'/'+total(g))}
-async function run(fn){if(busy){toast('Bir işlem devam ediyor');return}busy=true;$('#refresh').disabled=true;try{await fn()}catch(e){toast(e.message||'İşlem başarısız')}finally{busy=false;$('#refresh').disabled=false}}
-function toggleAch(g,name,force){let a=g.ach.find(x=>x.name===name);if(!a)return;a.done=force??!a.done;a.source='Yerel';a.date=a.done?new Date().toISOString():'';if(g.id===gta&&completed())g.status='%100';change()}
-document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset;if(d.go){go(d.go);return}if(d.marker){let a=S.markers[page],n=Number(d.marker);S.markers[page]=a.includes(n)?a.filter(x=>x!==n):[...a,n];change();return}if(b.id==='refresh'){run(()=>sync(gta));return}if(b.id==='quit'){run(async()=>{await persist;await api('quit',{});$('#content').innerHTML='<div class="panel"><h1>Program kapatıldı</h1><p>Bu pencereyi kapatabilirsin.</p></div>';window.close()});return}switch(d.action){case 'done':toggleAch(G(),d.id,true);toast('Yerel arşivde tamamlandı');break;case 'syncGame':run(()=>sync(active().id));break;case 'gameAch':gameSelect=d.id;go('ach');break;case 'episodeAch':gameSelect=gta;go('ach');episode=d.id;render();break;case 'add':{let name=prompt('Oyun adı');if(!name?.trim())break;let platform=prompt('Platform (Steam, Retro, PC vb.)','PC');if(platform===null)break;addGame({id:'manual:'+Date.now(),name:name.trim(),platform});change();break}case 'remove':if(confirm('Bu oyun ve yerel notları arşivden kaldırılsın mı?')){S.games=S.games.filter(g=>g.id!==d.id);change()}break;case 'owned':run(async()=>{let v=await api('owned',{});for(let r of v.response.games||[])addGame({id:'steam:'+r.appid,name:r.name||'Steam '+r.appid,platform:'Steam',playtime:r.playtime_forever,cover:'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+r.appid+'/header.jpg'});change();toast((v.response.games||[]).length+' Steam oyunu aktarıldı')});break;case 'retro':run(async()=>{let v=await api('retro',{});for(let r of v.Results||[])addGame({id:'retro:'+r.GameID,name:r.Title,platform:'Retro · '+r.ConsoleName,total:r.MaxPossible,earned:r.NumAwarded,hardcore:r.NumAwardedHardcore,cover:'https://media.retroachievements.org'+r.ImageIcon,status:r.MaxPossible>0&&r.NumAwarded>=r.MaxPossible?'%100':'Sırada'});change();toast(v.Results.length+' retro oyun aktarıldı')});break;case 'rawgAdd':{let r=rawgResults[Number(d.id)];addGame({id:'rawg:'+r.id,name:r.name,platform:'RAWG / Manuel',cover:r.background_image});change();toast('Arşive eklendi');break}case 'grid':run(async()=>{let v=await api('grid',{});gridResults=(v.data||[]).filter(x=>!x.nsfw&&!x.humor&&safeURL(x.url)).slice(0,12);render();toast(gridResults.length+' kapak bulundu')});break;case 'hero':S.hero=gridResults[Number(d.id)].url;change();break;case 'resetHero':S.hero='';change();break;case 'export':{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='completionist-arsiv.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);break}}});
-document.addEventListener('input',e=>{let t=e.target;if(t.id==='search'){query=t.value;$('#achList').innerHTML=achRows(active().ach||[])}if(t.id==='libSearch'){query=t.value;$('#libList').innerHTML=libCards(S.games.filter(g=>norm(g.name+' '+g.platform+' '+g.status).includes(norm(query))))}});
-document.addEventListener('change',e=>{let t=e.target,d=t.dataset;if(d.ach){toggleAch(active(),d.ach,t.checked);return}if(d.task){let max=tasks.find(x=>x[0]===d.task)[2];S.tasks[d.task]=t.type==='checkbox'?(t.checked?1:0):t.value===''?null:Math.max(0,Math.min(max,Math.floor(Number(t.value))));change();return}if(d.ep){S.episodeProgress[d.ep]=t.value===''?null:Math.min(100,Math.max(0,Number(t.value)));if(completed())G().status='%100';change();return}if(d.status){S.games.find(x=>x.id===d.status).status=t.value;change();return}if(t.id==='gameSelect'){gameSelect=t.value;filter='all';episode='all';query='';render()}if(t.id==='filter'){filter=t.value;render()}if(t.id==='episode'){episode=t.value;render()}});
-document.addEventListener('submit',e=>{e.preventDefault();let f=e.target,v=Object.fromEntries(new FormData(f));if(f.id==='settingsForm'){run(async()=>{settings=await api('settings',v);render();toast('Ayarlar kaydedildi')})}if(f.id==='statsForm'){let g=G();for(let [k,x] of Object.entries(v))g[k]=k==='time'?x:Number(x);if(completed())g.status='%100';change();toast('İstatistikler kaydedildi')}if(f.id==='rawgForm'){run(async()=>{let r=await api('rawg?q='+encodeURIComponent(v.q),{});rawgResults=r.results||[];render();toast(rawgResults.length+' sonuç')})}});
-async function init() {
-  const response = await fetch('achievements.txt');
-  if (!response.ok) throw Error('GTA IV kataloğu okunamadı');
-  const catalog = (await response.text()).trim().split(/\r?\n/).map(line => {
-    const [group,name,desc] = line.split('|');
-    return {group,name,desc,done:false,source:'',date:''};
-  });
-  defaults = {games:[],tasks:{},markers:{pigeons:[],jumps:[]},episodeProgress:{TLAD:null,TBoGT:null},hero:''};
-  const previous = await api('state');
-  S = Array.isArray(previous.games) ? previous : defaults;
-  S.tasks ??= {};
-  S.markers ??= {};
-  S.markers.pigeons ??= [];
-  S.markers.jumps ??= [];
-  S.episodeProgress ??= {TLAD:null,TBoGT:null};
-  if (!G()) S.games.push({id:gta,name:'Grand Theft Auto IV: The Complete Edition',platform:'Steam',status:'Sırada',progress:null,time:'',ach:[]});
-  G().ach = mergeGtaAchievements(catalog, G().ach);
-  settings = await api('settings');
-  render();
-  if (S === defaults) save();
+const copy = {
+  skip:['İçeriğe geç','Skip to content'],library:['Kütüphane','Library'],route:['Oyun rotası','Game route'],
+  suggestions:['Öneriler','Recommendations'],support:['Geliştiriciyi destekle','Support the developer'],
+  exit:['Uygulamayı kapat','Quit app'],account:['RA hesabı','RA account'],username:['Kullanıcı adı','Username'],
+  apiKey:['Web API anahtarı','Web API key'],sessionKey:['Anahtar yalnızca bu oturum boyunca bellekte tutulur.','Your key stays in memory for this session.'],
+  keyLink:['RetroAchievements ayarlarını aç','Open RetroAchievements settings'],cancel:['Vazgeç','Cancel'],
+  connect:['Bağlan','Connect'],story:['Hikâye','Story'],hundred:['Oyun içi %100','In-game 100%'],
+  achievements:['Başarımlar','Achievements'],storyRoute:['Hikâye rotası','Story route'],
+  last:['Son bitirdiğim görev','Last mission completed'],newGame:['Henüz görev bitirmedim','No missions completed'],
+  next:['Sıradaki ana görev','Next story mission'],locked:['Sonraki görev','Upcoming mission'],
+  optional:['İsteğe bağlı','Optional'],done:['Tamamlandı','Completed'],guide:['Başarım rehberi','Achievement guide'],
+  when:['Ne zaman?','When?'],start:['Başlangıç','Starting point'],method:['En kolay yöntem','Easiest method'],
+  retry:['Tekrar deneme','Retry'],guideLink:['RetroAchievements’ta aç','Open on RetroAchievements'],
+  mark:['Çevrimdışı işaretle','Mark offline'],unmark:['Çevrimdışı işareti kaldır','Clear offline mark'],
+  nextHint:['Oyundaki görev işaretini takip et. İstersen yola çıkmadan önce sağlık ve zırh al.','Follow the mission marker. You can stock up on health and armor before heading out.'],
+  suggestedRoute:['Önerilen sıra. Paralel açık görevleri oynadıysan bunları listeden ayrıca işaretleyebilirsin.','Suggested order. If you finished parallel missions, mark them individually below.'],
+  allMissions:['Görevleri tek tek işaretle','Mark missions individually'],checklist:['%100 kontrol listesi','100% checklist'],
+  groups:['kategori','categories'],allGuides:['Tüm başarımları ara','Search all achievements'],search:['Başarım adı','Achievement title'],
+  missable:['Sıradaki görevde kaçırılabilir','Missable in the next mission'],
+  guideMissing:['Bu kayıt için ayrıntılı yöntem henüz yazılmadı. Açılma koşulunu resmi bağlantıda kontrol et.','A detailed method is pending for this entry. Check the requirement on its official page.'],
+  offlineTag:['Çevrimdışı rehber','Offline guide'],raUnlocked:['RA’da açıldı','Unlocked on RA'],
+  openRoute:['PS2 rotasını aç','Open PS2 route'],openGame:['Başarımları aç','Open achievements'],
+  noRecent:['Son oynadığın oyunlar burada görünür. Başlamak için RA hesabını bağla.','Connect your RA account to see recent games here.'],
+  noHistory:['Bu hesapta henüz öneri üretmeye yetecek RetroAchievements geçmişi yok.','This account does not yet have enough RetroAchievements history for recommendations.'],
+  refresh:['Yeni öneriler getir','Get new recommendations'],loading:['Yükleniyor…','Loading…'],
+  similar:['Oynadığın oyunlarla isim veya seri benzerliği','Shares title or series terms with your recent games'],
+  sameConsole:['Son oynadığın oyunla aynı konsol','On the console you played most recently'],
+  shortSet:['Daha az başarımlı set','A set with fewer achievements'],
+  discovery:['Geçmişine göre farklı bir seçenek','A different pick based on your recent games'],
+  progressMissing:['İlerlemeni görmek için RA hesabını bağla.','Connect your RA account to see your progress.'],
+  failed:['RetroAchievements isteği başarısız oldu','RetroAchievements request failed'],
+  noSave:['Yerel ilerleme kaydedilemedi.','Local progress could not be saved.'],
+  noRead:['Yerel ilerleme dosyası okunamadı.','Local progress could not be loaded.'],
+  closed:['Completionist kapatıldı. Bu pencereyi kapatabilirsin.','Completionist closed. You can close this window.'],
+  empty:['Eşleşen başarım yok.','No matching achievements.'],
+  offline:['elle','manual'],softcore:['Softcore','Softcore'],hardcore:['Hardcore','Hardcore'],
+};
+
+const $ = selector => document.querySelector(selector);
+const ui = {lang:'tr', last:0, storyDone:{}, checks:{}, manual:{}};
+const session = {credentials:null, recent:[], played:null, progress:null, catalogs:new Map(), picks:[], busy:false};
+const catalogById = new Map(vcsCatalog.map(row => [row[0], row]));
+let page = 'route';
+let selected = 'story';
+let search = '';
+let activeGame = null;
+let saveQueue = Promise.resolve();
+let noticeTimer;
+
+function L(tr, en) { return ui.lang === 'en' ? en : tr; }
+function t(key) { return L(...copy[key]); }
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 }
+function notice(message) {
+  const output = $('#notice');
+  output.textContent = message;
+  output.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { output.hidden = true; }, 5500);
+}
+function saveState() {
+  const payload = JSON.stringify(ui);
+  saveQueue = saveQueue.then(async () => {
+    const res = await fetch('/api/state',{method:'PUT',body:payload,headers:{'Content-Type':'application/json'}});
+    if (!res.ok) throw Error();
+  }).catch(() => notice(t('noSave')));
+}
+function unlocked(id) {
+  const item = session.progress?.Achievements?.[id];
+  return Boolean(item?.DateEarned || item?.DateEarnedHardcore || ui.manual[id]);
+}
+function completeMission(i) {
+  return i < ui.last || Boolean(ui.storyDone[i]);
+}
+function nextIndex() { return missions.findIndex((_,i)=>!completeMission(i)); }
+function nextLabel() { return missions[nextIndex()] || t('done'); }
+
+function render() {
+  document.documentElement.lang = ui.lang;
+  document.querySelectorAll('[data-text]').forEach(node => { node.textContent = t(node.dataset.text); });
+  document.querySelectorAll('[data-page]').forEach(button => {
+    if (button.dataset.page === page) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+  for (const lang of ['tr','en']) $('#' + lang).setAttribute('aria-pressed',String(ui.lang===lang));
+  $('#account').textContent = session.credentials?.user || t('account');
+  if (page === 'route') renderRoute();
+  else if (page === 'library') renderLibrary();
+  else if (page === 'suggestions') renderSuggestions();
+  else renderGame();
+}
+
+function metric(label, count, maximum, note='') {
+  return `<div class="metric">${esc(label)} <small>${maximum ? `${count} / ${maximum}` : '—'} ${esc(note)}</small><progress aria-label="${esc(label)}" value="${count}" max="${maximum || 1}"></progress></div>`;
+}
+function preserveView(update) {
+  const open = [...document.querySelectorAll('details[id][open]')].map(node=>node.id);
+  const focused = document.activeElement;
+  update();
+  for (const id of open) { const detail = document.getElementById(id); if (detail) detail.open = true; }
+  if (focused?.id && !document.contains(focused)) document.getElementById(focused.id)?.focus({preventScroll:true});
+}
+function renderRoute() {
+  const count = missions.filter((_,i)=>completeMission(i)).length;
+  const next = nextIndex();
+  const available = sideGuides.filter(item=>count>=item.after && completeMission(item.after-1) && !unlocked(item.id));
+  const warnings = warningFor(missions[next],unlocked);
+  const recentFinished = missions.findLastIndex((_,i)=>completeMission(i) && (next<0 || i<next));
+  const ra = session.progress;
+  const official = ra?.NumAwardedToUser ?? 0;
+  const total = ra?.NumAchievements || vcsCatalog.length;
+  const journalDone = checklist.filter(([id]) => id==='all-story' ? count===missions.length : ui.checks[id]).length;
+  preserveView(() => {
+    $('#content').innerHTML = `<div class="route-layout"><section class="center">
+    <div class="hero"><div><p>PS2 · RetroAchievements</p><h1>Vice City Stories</h1></div></div>
+    <div class="stats">${metric(t('story'),count,missions.length)}${metric(t('hundred'),journalDone,checklist.length,t('groups'))}${metric(t('achievements'),ra ? official : vcsCatalog.filter(([id])=>unlocked(id)).length,total,ra ? `· HC ${ra.NumAwardedToUserHardcore ?? 0}` : t('offline'))}</div>
+    <div class="section-title"><h2>${t('storyRoute')}</h2><label for="mission">${t('last')}<select id="mission">
+    <option value="0">${t('newGame')}</option>${missions.map((name,i)=>`<option value="${i+1}" ${i+1===ui.last?'selected':''}>${esc(name)}</option>`).join('')}</select></label></div>
+    <p class="muted">${t('suggestedRoute')}</p>
+    <ol class="timeline">${recentFinished>=0 ? `<li><span class="marker" aria-hidden="true">✓</span><span class="locked">${esc(missions[recentFinished])}</span></li>` : ''}
+    <li class="next"><span class="marker" aria-hidden="true">●</span><button type="button" data-guide="story">${esc(nextLabel())}${next>=0?`<small>${t('next')}</small>`:''}</button></li>
+    ${next>=0 && next<missions.length-1 ? `<li><span class="marker" aria-hidden="true">○</span><span class="locked">${t('locked')}</span></li>` : ''}</ol>
+    ${warnings.length ? `<section class="warning"><h3>${t('missable')}</h3><div class="cards">${warnings.map(row=>guideButton(row[0],row[1])).join('')}</div></section>` : ''}
+    ${available.length ? `<section class="group"><h3>${t('optional')}</h3><div class="cards">${available.map(item=>guideButton(item.id,L(...item.name))).join('')}</div></section>` : ''}
+    <details id="story-list"><summary>${t('allMissions')}</summary>${missions.map((name,i)=>`<label><input type="checkbox" data-story="${i}" ${completeMission(i)?'checked':''} ${i<ui.last?'disabled':''}> ${esc(name)}</label>`).join('')}</details>
+    <details id="check-list"><summary>${t('checklist')}</summary>${checklist.map(([id,tr,en])=>`<label><input type="checkbox" data-check="${id}" ${(id==='all-story'?count===missions.length:ui.checks[id])?'checked':''} ${id==='all-story'?'disabled':''}> ${L(tr,en)}</label>`).join('')}<a href="${vcsChecklist}" target="_blank" rel="noopener">${t('checklist')} ↗</a></details>
+    <details id="guide-list"><summary>${t('allGuides')}</summary>
+    <label for="guide-search">${t('search')}</label><input type="search" id="guide-search" value="${esc(search)}"><div id="guide-results" class="achievement-list"></div></details>
+    </section><aside class="guide" id="guide" aria-labelledby="guide-heading"></aside></div>`;
+    showGuide();
+    showGuideList();
+  });
+}
+function guideButton(id,title) {
+  return `<button type="button" class="card" data-guide="${id}"><strong>${esc(title)}</strong></button>`;
+}
+function showGuideList() {
+  const items = vcsCatalog.filter(([,title])=>title.toLowerCase().includes(search.toLowerCase()));
+  $('#guide-results').innerHTML = items.map(([id,title])=>guideButton(id,`${unlocked(id) ? '✓ ' : ''}${title}`)).join('') || esc(t('empty'));
+}
+function officialLink(id, label=t('guideLink'), path='achievement') {
+  return `<a class="button" href="https://retroachievements.org/${path}/${Number(id)}" target="_blank" rel="noopener">${esc(label)} ↗</a>`;
+}
+function showGuide() {
+  const row = catalogById.get(Number(selected));
+  const side = sideGuides.find(item=>item.id===Number(selected));
+  const online = row && session.progress?.Achievements?.[row[0]];
+  const details = [];
+  if (!row || side?.when) details.push([t('when'),row ? L(...side.when) : t('next')]);
+  if (side?.start) details.push([t('start'),L(...side.start)]);
+  if (row && online?.Description) details.push([t('achievements'),online.Description]);
+  details.push([t('method'), side?.method ? L(...side.method) : row ? vcsMethod(row) || t('guideMissing') : t('nextHint')]);
+  if (side?.retry) details.push([t('retry'),L(...side.retry)]);
+  $('#guide').innerHTML = `<h2 id="guide-heading" tabindex="-1">${t('guide')}</h2>
+    <p class="tag">${online?.DateEarned || online?.DateEarnedHardcore ? t('raUnlocked') : t('offlineTag')}</p>
+    <h3>${esc(side ? L(...side.name) : row?.[1] || nextLabel())}</h3>
+    <dl>${details.map(([label,body])=>`<dt>${esc(label)}</dt><dd>${esc(body)}</dd>`).join('')}</dl>
+    ${row ? `<div class="actions">${officialLink(row[0])}<button type="button" data-mark="${row[0]}">${t(ui.manual[row[0]]?'unmark':'mark')}</button></div>` : ''}`;
+}
+function media(icon) {
+  return typeof icon==='string' && /^\/Images\/[a-zA-Z0-9_.-]+$/.test(icon)
+    ? `<img alt="" loading="lazy" src="https://media.retroachievements.org${icon}">` : '';
+}
+function renderLibrary() {
+  $('#content').innerHTML = `<div class="page"><h1>${t('library')}</h1>
+    <div class="cards"><button class="card" data-game="2762"><strong>${esc(vcsName)}</strong><small>PS2 · ${t('openRoute')}</small></button>
+    ${session.recent.filter(game=>game.id!==2762).map(game=>`<button type="button" class="card" data-game="${game.id}">${media(game.icon)}<strong>${esc(game.title)}</strong><small>${esc(game.consoleName)} · ${t('openGame')}</small></button>`).join('')}</div>
+    ${session.credentials ? '' : `<p class="group muted">${t('noRecent')}</p>`}</div>`;
+}
+function renderGame() {
+  const {id,game,error,title} = activeGame;
+  $('#content').innerHTML = `<div class="page"><h1>${esc(game?.Title || title)}</h1>
+    ${officialLink(id,'RetroAchievements','game')}
+    ${error ? `<p class="warning">${esc(error)}</p>` : !game ? `<p class="group">${session.credentials?t('loading'):t('progressMissing')}</p>` :
+    `<p class="group">${t('softcore')} ${game.NumAwardedToUser ?? 0} / ${game.NumAchievements ?? 0} · ${t('hardcore')} ${game.NumAwardedToUserHardcore ?? 0}</p>
+    <div class="cards">${Object.values(game.Achievements || {}).map(item=>`<article class="card"><strong>${item.DateEarned || item.DateEarnedHardcore ? '✓ ' : ''}${esc(item.Title)}</strong><p>${esc(item.Description)}</p>${officialLink(item.ID)}</article>`).join('')}</div>`}</div>`;
+}
+function renderSuggestions() {
+  $('#content').innerHTML = `<div class="page"><h1>${t('suggestions')}</h1>
+    ${session.credentials ? `<button type="button" class="primary" id="refresh" ${session.busy?'disabled':''}>${t(session.busy?'loading':'refresh')}</button>` : `<p>${t('noRecent')}</p>`}
+    <div class="cards group">${session.picks.map(game=>`<article class="card">${media(game.icon)}<h3>${esc(game.title)}</h3><small>${esc(game.consoleName)} · ${game.count} ${t('achievements').toLowerCase()}</small><p>${t(game.reason)}</p>${officialLink(game.id,'RetroAchievements','game')}</article>`).join('')}</div></div>`;
+}
+
+async function ra(action,id=0,offset=0,credentials=session.credentials) {
+  const response = await fetch('/api/ra',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({...credentials,action,id,offset})});
+  if (!response.ok) throw new Error(`${t('failed')} (HTTP ${response.status})`);
+  const data = await response.json();
+  if (!data || data.Success===false || data.Error) throw new Error(t('failed'));
+  return data;
+}
+function recentGame(game) {
+  return {id:Number(game.GameID),title:game.Title,consoleId:Number(game.ConsoleID),
+    consoleName:game.ConsoleName,icon:game.ImageIcon};
+}
+async function loadPlayed() {
+  if (session.played) return session.played;
+  const seen = new Set(session.recent.map(game=>game.id));
+  let offset = 0;
+  while (true) {
+    const data = await ra('history',0,offset);
+    if (!Array.isArray(data.Results)) throw new Error(t('failed'));
+    if (!data.Results.length) break;
+    for (const game of data.Results) seen.add(Number(game.GameID));
+    offset += data.Results.length;
+    if (offset>=Number(data.Total) || offset>=100000) break;
+    await new Promise(resolve=>setTimeout(resolve,300));
+  }
+  session.played = seen;
+  return seen;
+}
+async function suggest() {
+  if (!session.credentials || session.busy) return;
+  if (!session.recent.length) { notice(t('noHistory')); return; }
+  session.busy = true;
+  if (page==='suggestions') render();
+  try {
+    const seen = await loadPlayed();
+    const consoles = new Map(session.recent.filter(game=>game.consoleId>0).map(game=>[game.consoleId,game.consoleName]));
+    const catalogs = [];
+    for (const [consoleId,consoleName] of [...consoles].slice(0,3)) {
+      if (!session.catalogs.has(consoleId)) {
+        const games = await ra('catalog',consoleId);
+        if (!Array.isArray(games)) throw new Error(t('failed'));
+        session.catalogs.set(consoleId,games);
+      }
+      catalogs.push({consoleId,consoleName,games:session.catalogs.get(consoleId)});
+    }
+    session.picks = pickRecommendations(catalogs,session.recent,seen,new Set(session.picks.map(game=>game.id)));
+    if (!session.picks.length) notice(t('noHistory'));
+  } catch (error) {
+    notice(error.message);
+  } finally {
+    session.busy = false;
+    if (page==='suggestions') render();
+  }
+}
+async function openGame(id) {
+  if (id===2762) { navigate('route'); return; }
+  const entry = {id,title:session.recent.find(game=>game.id===id)?.title || ''};
+  activeGame = entry;
+  page = 'game';
+  render();
+  try { entry.game = await ra('progress',id); }
+  catch (error) { entry.error = error.message; }
+  if (page==='game' && entry===activeGame) render();
+}
+function navigate(target) {
+  page = target;
+  render();
+  if (page==='suggestions' && session.credentials && !session.picks.length) void suggest();
+}
+
+document.addEventListener('click', async event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const {page:target,guide,mark,game} = button.dataset;
+  if (target) navigate(target);
+  else if (guide) {
+    selected = guide;
+    showGuide();
+    $('#guide-heading')?.focus();
+  } else if (mark) {
+    if (ui.manual[mark]) delete ui.manual[mark]; else ui.manual[mark]=true;
+    saveState();
+    renderRoute();
+    $('#guide-heading')?.focus();
+  } else if (game) void openGame(Number(game));
+  else if (button.id==='tr' || button.id==='en') { ui.lang=button.id; saveState(); render(); }
+  else if (button.id==='account') {
+    if (session.busy) return;
+    $('#connection-error').hidden=true;
+    $('#connect [name="username"]').value=session.credentials?.user || '';
+    $('#credentials').showModal();
+  } else if (button.id==='cancel') $('#credentials').close();
+  else if (button.id==='refresh') void suggest();
+  else if (button.id==='exit') {
+    await saveQueue;
+    const response = await fetch('/api/quit',{method:'POST'}).catch(()=>null);
+    if (response?.ok) notice(t('closed'));
+  }
+});
+$('.brand').addEventListener('click', event => { event.preventDefault(); navigate('route'); });
+$('#content').addEventListener('input',event => {
+  if (event.target.id==='guide-search') { search=event.target.value; showGuideList(); }
+});
+$('#content').addEventListener('change',event => {
+  const node = event.target;
+  if (node.id==='mission') { ui.last=Number(node.value); selected='story'; }
+  else if ('story' in node.dataset) {
+    if (node.checked) ui.storyDone[node.dataset.story]=true; else delete ui.storyDone[node.dataset.story];
+  } else if (node.dataset.check) ui.checks[node.dataset.check]=node.checked;
+  else return;
+  saveState();
+  renderRoute();
+});
+$('#credentials').addEventListener('close',()=> { $('#connect [name="apiKey"]').value=''; });
+$('#connect').addEventListener('submit',async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  $('#cancel').disabled = true;
+  const keyInput = form.elements.apiKey;
+  const credentials = {user:form.elements.username.value.trim(),key:keyInput.value.trim()};
+  keyInput.value='';
+  try {
+    const data = await ra('recent',0,0,credentials);
+    if (!Array.isArray(data)) throw new Error(t('failed'));
+    Object.assign(session,{credentials,recent:data.map(recentGame).filter(game=>game.id),played:null,progress:null,picks:[]});
+    if ($('#credentials').open) $('#credentials').close();
+    render();
+    try {
+      const progress = await ra('progress',2762,0,credentials);
+      if (session.credentials===credentials) session.progress=progress;
+      if (page==='route') renderRoute();
+    } catch (error) {
+      if (page==='route') notice(error.message);
+    }
+    if (page==='suggestions') void suggest();
+  } catch (error) {
+    const output = $('#connection-error');
+    output.hidden = false;
+    output.textContent = error.message;
+  } finally {
+    submit.disabled = false;
+    $('#cancel').disabled = false;
+  }
+});
+$('#credentials').addEventListener('cancel',event=>{
+  if ($('#connect button[type="submit"]').disabled) event.preventDefault();
+});
+
+async function initialize() {
+  try {
+    const response = await fetch('/api/state');
+    if (!response.ok) throw Error();
+    const state = await response.json();
+    if (state.lang==='en') ui.lang='en';
+    if (Number.isInteger(state.last)) ui.last=Math.max(0,Math.min(missions.length,state.last));
+    for (const key of ['storyDone','checks','manual']) {
+      if (state[key] && typeof state[key]==='object' && !Array.isArray(state[key])) ui[key]=state[key];
+    }
+  } catch {
+    notice(t('noRead'));
+  }
+  render();
+}
+void initialize();

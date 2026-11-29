@@ -1,9 +1,26 @@
 # Changelog
 
-All notable application changes are recorded here. Versions describe the application builds, not GitHub release availability.
+## v0.6.0
 
-## [Unreleased]
-See [ROADMAP.md](ROADMAP.md).
+### Added
+
+- Vice City Stories PS2 story route with 59 missions, a 100% checklist, and searchable links for the 167-entry RetroAchievements set.
+- Mission-linked missable warnings and bilingual methods for supported achievements, including detailed taxi and firefighter guidance.
+- RetroAchievements account session for recent games, live set progress, and three personalized recommendations with refresh.
+- Portable Chrome app mode, a new app icon, and an English/Turkish interface.
+
+### Changed
+
+- Rebuilt the interface around story progression, with separate game completion and achievement counters.
+- Moved new route progress into the portable `CompletionistData/` directory.
+
+### Removed
+
+- Steam integration, GTA IV guides and save editing, and the Backloggd integration from the rewritten app. Earlier releases remain available in GitHub Releases.
+
+### Fixed
+
+- The Chrome app instance uses its own profile. Completionist shuts down its loopback server when the Chrome instance exits, and the in-app Quit button is available in either browser mode.
 
 ## v0.5.0
 ### Added

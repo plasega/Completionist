@@ -1,25 +1,11 @@
-# Personal and runtime data
-data/
-browser/
-cache/
-temp/
-saves/
-exports/
-settings.json
-library.json
-SGTA4*
-.env
-.env.*
-*.bak
-*.tmp
-*.log
-
-# Builds
+CompletionistData/
+Chrome/
+package/
+dist/
 *.exe
 *.zip
-completionist-test
-__pycache__/
-
-# Local build output
-/dist/
-/package/
+*.log
+Completionist-error.txt
+.env
+.env.*
+source/icon_windows_amd64.syso

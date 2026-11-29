@@ -1,3 +1,3 @@
-module github.com/plasega/Completionist
+module completionist
 
-go 1.21
+go 1.24
