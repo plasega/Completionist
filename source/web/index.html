@@ -9,30 +9,30 @@
   <script defer src="/vcs-catalog.js"></script>
   <script defer src="/vcs-guide.js"></script>
   <script defer src="/route.js"></script>
+  <script defer src="/chapter-guides.js"></script>
+  <script defer src="/collection.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#content" data-text="skip"></a>
-  <aside class="sidebar">
+  <header class="topbar">
     <a class="brand" href="#route"><img src="/icon.ico" alt="">Completionist</a>
     <nav aria-label="Completionist">
-      <button type="button" data-page="library"><span aria-hidden="true">▤</span><span data-text="library"></span></button>
-      <button type="button" data-page="route"><span aria-hidden="true">⌁</span><span data-text="route"></span></button>
-      <button type="button" data-page="suggestions"><span aria-hidden="true">✧</span><span data-text="suggestions"></span></button>
+      <button type="button" data-page="library" data-text="library"></button>
+      <button type="button" data-page="route" data-text="route"></button>
+      <button type="button" data-page="suggestions" data-text="suggestions"></button>
     </nav>
-    <footer>
-      <a href="https://github.com/sponsors/plasega" target="_blank" rel="noopener" data-text="support"></a>
-      <button type="button" id="exit" data-text="exit"></button>
-    </footer>
-  </aside>
-  <div class="workspace">
-    <header class="toolbar">
+    <div class="toolbar">
       <button type="button" id="account" data-text="account"></button>
       <div class="languages" aria-label="Language"><button type="button" id="tr" lang="tr">TR</button><button type="button" id="en" lang="en">EN</button></div>
-    </header>
-    <main id="content" tabindex="-1"></main>
-    <p id="notice" role="status" hidden></p>
-  </div>
+    </div>
+  </header>
+  <main id="content" tabindex="-1"></main>
+  <footer class="site-footer">
+    <a href="https://github.com/sponsors/plasega" target="_blank" rel="noopener" data-text="support"></a>
+    <button type="button" id="exit" data-text="exit"></button>
+  </footer>
+  <p id="notice" role="status" hidden></p>
   <dialog id="credentials">
     <form id="connect">
       <h2 data-text="account"></h2>

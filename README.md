@@ -2,9 +2,12 @@
 
 **A portable RetroAchievements companion for Windows.**
 
-Completionist shows what you can play next and how to unlock achievements without losing your place in the story. The first curated route covers **Grand Theft Auto: Vice City Stories on PlayStation 2**. Other RetroAchievements games appear in your recent library and can display their live achievement sets.
+Completionist shows what you can play next and how to unlock achievements without losing your place in the story. The most detailed route covers **Grand Theft Auto: Vice City Stories on PlayStation 2**. Every library game with an achievement set has a game page with progress, an ordered achievement route where available, and unlock requirements.
 
 ## Features
+
+- **Cover-led library.** Browse recent games and the paginated completion history, search by title, filter by console, and show games with an achievement set.
+- **Guides across the library.** RetroAchievements progression tags determine the suggested order, and missable entries appear separately. Def Jam: Fight for NY, Tenchu: Fatal Shadows, 007: From Russia with Love, Resident Evil: Director’s Cut, and Drakengard also include bilingual chapter notes and a manually tracked chapter route.
 
 - **Story route.** Select the latest mission you finished along the suggested route, or mark parallel missions individually. Story, in-game 100% checklist, and RetroAchievements progress have separate counters.
 - **Vice City Stories guides.** Browse all 59 story missions and search the 167-entry PS2 achievement catalog. The route surfaces optional activities and warns about mission-linked missables with known prerequisites. The taxi and firefighter guides cover setup, technique, and retrying.

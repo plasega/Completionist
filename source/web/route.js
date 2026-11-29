@@ -70,10 +70,10 @@ function pickRecommendations(catalogs, recent, seen, excluded, random = Math.ran
     for (const game of games) {
       const id = Number(game.ID);
       const count = Number(game.NumAchievements);
-      if (!id || !(count > 0) || seen.has(id) || added.has(id) || /\[subset\]|^~/.test(game.Title || '')) continue;
+      if (!id || !(count > 0) || seen.has(id) || added.has(id) || isExtraSet(game)) continue;
       added.add(id);
       const overlap = normal(game.Title || '').filter(word => tastes.has(word)).length;
-      candidates.push({id,title:game.Title,icon:game.ImageIcon,consoleId,consoleName,count,overlap,jitter:random()});
+      candidates.push({id,title:game.Title,icon:game.ImageIcon,ingame:game.ImageIngame,box:game.ImageBoxArt,consoleId,consoleName,count,overlap,jitter:random()});
     }
   });
   const fresh = candidates.filter(item => !excluded.has(item.id));
@@ -89,4 +89,26 @@ function pickRecommendations(catalogs, recent, seen, excluded, random = Math.ran
   choose('shortSet', item=>5*(item.consoleId===preferred)-item.count/10);
   choose('discovery', item=>4*(item.consoleId!==preferred)+item.overlap);
   return selected;
+}
+
+function isEarned(achievement) {
+  return Boolean(achievement.DateEarned || achievement.DateEarnedHardcore);
+}
+
+function gameTargets(achievements) {
+  const ordered = Object.values(achievements || {}).filter(item=>Number(item?.ID)>0)
+    .sort((a,b)=>(a.DisplayOrder ?? Infinity)-(b.DisplayOrder ?? Infinity) || a.ID-b.ID);
+  const kind = item => String(item.Type || '').toLowerCase().replaceAll('-','_');
+  const progression = ordered.filter(item=>['progression','win_condition'].includes(kind(item)));
+  const route = progression.filter(item=>kind(item)==='progression')
+    .concat(progression.filter(item=>kind(item)==='win_condition'));
+  const remaining = ordered.filter(item=>!isEarned(item));
+  const next = route.find(item=>!isEarned(item)) || remaining.find(item=>kind(item)!=='missable') || remaining[0];
+  const missables = remaining.filter(item=>kind(item)==='missable' && item!==next);
+  const optional = remaining.filter(item=>!route.includes(item) && !missables.includes(item) && item!==next);
+  return {ordered,route,next,missables,optional};
+}
+
+function isExtraSet(game) {
+  return Number(game.ParentGameID) > 0 || /\[subset\b|\(subset\b|^\s*~/i.test(game.Title || '');
 }

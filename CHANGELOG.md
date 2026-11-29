@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.7.0
+
+### Added
+
+- Full RetroAchievements completion history in the library, with title, console, and achievement-set filters.
+- A shared game route page for sets in the library, with the next objective, ordered progression, missable entries, and unlock requirements.
+- Bilingual, manually tracked chapter routes for Def Jam: Fight for NY, Tenchu: Fatal Shadows, 007: From Russia with Love, Resident Evil: Director's Cut, and Drakengard.
+
+### Changed
+
+- Replaced the left navigation with a top bar and rebuilt the library, recommendations, and game routes around larger artwork and a more readable desktop layout.
+- Added a one-click mission completion action to the Vice City Stories route while preserving existing progress.
+
+### Removed
+
+- Removed the permanent full-height guide column. Guides now sit in a standalone panel.
+
+### Fixed
+
+- Filter out decorated RetroAchievements subset names and bonus sets from recommendations.
+
 ## v0.6.0
 
 ### Added

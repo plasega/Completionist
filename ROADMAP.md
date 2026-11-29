@@ -1,5 +1,11 @@
 # Roadmap
 
+## v0.7.0
+
+- Shared route pages and achievement guidance across the library.
+- Full completion history with search, system filters, and achievement progress on cards.
+- Additional curated chapter routes for five library games.
+
 ## v0.6.0
 
 - RetroAchievements-only portable desktop app with Turkish and English UI.

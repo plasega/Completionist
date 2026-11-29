@@ -26,7 +26,7 @@ import (
 //go:embed web/*.html web/*.css web/*.js web/*.jpg web/*.ico
 var assets embed.FS
 
-const version = "0.6.0"
+const version = "0.7.0"
 const stateLimit = 1 << 20
 
 type application struct {

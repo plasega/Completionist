@@ -35,12 +35,25 @@ const copy = {
   noRead:['Yerel ilerleme dosyası okunamadı.','Local progress could not be loaded.'],
   closed:['Completionist kapatıldı. Bu pencereyi kapatabilirsin.','Completionist closed. You can close this window.'],
   empty:['Eşleşen başarım yok.','No matching achievements.'],
+  completeNext:['Tamamladım','Mark complete'],allConsoles:['Tüm konsollar','All systems'],
+  console:['Konsol','System'],gameSearch:['Oyun ara','Find a game'],noResults:['Bu filtreyle oyun bulunamadı.','No games match these filters.'],
+  noSet:['Başarım seti yok','No achievement set'],setsOnly:['Başarımı olanlar','Games with achievements'],
+  routeList:['İlerleme adımları','Progress milestones'],target:['Sıradaki başarım','Next achievement'],
+  targetInfo:['Açılma koşulu','Unlock requirement'],raOrder:['RetroAchievements ilerleme sırasından öneri','Suggested from RetroAchievements progression order'],
+  otherGoals:['Diğer hedefler','Other objectives'],possibleMissables:['Kaçırılabilir başarımlar','Missable achievements'],
+  lookOut:['Göreve girmeden önce koşulunu oku ve ayrı bir kayıt al.','Check the requirement and keep a separate save before starting.'],
+  noSetInfo:['Bu kayıt için RetroAchievements henüz bir başarım seti göstermiyor.','RetroAchievements has no achievement set for this entry yet.'],
+  step:['Bölüm rotası','Chapter route'],nextChapter:['Sıradaki bölüm','Next chapter'],
+  guideNotes:['Rehber notu','Guide note'],more:['Daha fazla oyun göster','Show more games'],
+  showGuide:['Rehberi aç','Open guide'],historyLoaded:['Kütüphane güncellendi.','Library updated.'],
+  libraryLoadFailed:['Eski oyunlar yüklenemedi. Tekrar dene.','Older games could not be loaded. Try again.'],
+  reloadLibrary:['Tekrar dene','Try again'],
   offline:['elle','manual'],softcore:['Softcore','Softcore'],hardcore:['Hardcore','Hardcore'],
 };
 
 const $ = selector => document.querySelector(selector);
-const ui = {lang:'tr', last:0, storyDone:{}, checks:{}, manual:{}};
-const session = {credentials:null, recent:[], played:null, progress:null, catalogs:new Map(), picks:[], busy:false};
+const ui = {lang:'tr', last:0, storyDone:{}, checks:{}, manual:{},chapters:{}};
+const session = {credentials:null, recent:[], played:null, history:[], historyTask:null, historyError:false, progress:null, catalogs:new Map(), picks:[], busy:false};
 const catalogById = new Map(vcsCatalog.map(row => [row[0], row]));
 let page = 'route';
 let selected = 'story';
@@ -82,7 +95,7 @@ function render() {
   document.documentElement.lang = ui.lang;
   document.querySelectorAll('[data-text]').forEach(node => { node.textContent = t(node.dataset.text); });
   document.querySelectorAll('[data-page]').forEach(button => {
-    if (button.dataset.page === page) button.setAttribute('aria-current','page');
+    if (button.dataset.page === (page==='game'?'route':page)) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   });
   for (const lang of ['tr','en']) $('#' + lang).setAttribute('aria-pressed',String(ui.lang===lang));
@@ -94,7 +107,7 @@ function render() {
 }
 
 function metric(label, count, maximum, note='') {
-  return `<div class="metric">${esc(label)} <small>${maximum ? `${count} / ${maximum}` : '—'} ${esc(note)}</small><progress aria-label="${esc(label)}" value="${count}" max="${maximum || 1}"></progress></div>`;
+  return `<div class="metric"><div class="metric-row"><span>${esc(label)}</span><small>${maximum ? `${count} / ${maximum}` : '—'}</small></div>${note?`<small class="metric-note">${esc(note)}</small>`: ''}<progress aria-label="${esc(label)}" value="${count}" max="${maximum || 1}"></progress></div>`;
 }
 function preserveView(update) {
   const open = [...document.querySelectorAll('details[id][open]')].map(node=>node.id);
@@ -108,23 +121,23 @@ function renderRoute() {
   const next = nextIndex();
   const available = sideGuides.filter(item=>count>=item.after && completeMission(item.after-1) && !unlocked(item.id));
   const warnings = warningFor(missions[next],unlocked);
-  const recentFinished = missions.findLastIndex((_,i)=>completeMission(i) && (next<0 || i<next));
   const ra = session.progress;
-  const official = ra?.NumAwardedToUser ?? 0;
+  const official = Math.max(positiveCount(ra?.NumAwardedToUser),positiveCount(ra?.NumAwardedToUserHardcore));
   const total = ra?.NumAchievements || vcsCatalog.length;
   const journalDone = checklist.filter(([id]) => id==='all-story' ? count===missions.length : ui.checks[id]).length;
   preserveView(() => {
-    $('#content').innerHTML = `<div class="route-layout"><section class="center">
-    <div class="hero"><div><p>PS2 · RetroAchievements</p><h1>Vice City Stories</h1></div></div>
-    <div class="stats">${metric(t('story'),count,missions.length)}${metric(t('hundred'),journalDone,checklist.length,t('groups'))}${metric(t('achievements'),ra ? official : vcsCatalog.filter(([id])=>unlocked(id)).length,total,ra ? `· HC ${ra.NumAwardedToUserHardcore ?? 0}` : t('offline'))}</div>
+    const metrics = metric(t('story'),count,missions.length) + metric(t('hundred'),journalDone,checklist.length,t('groups')) +
+      metric(t('achievements'),ra ? official : vcsCatalog.filter(([id])=>unlocked(id)).length,total,ra ? `HC ${ra.NumAwardedToUserHardcore ?? 0}` : t('offline'));
+    $('#content').innerHTML = `${heroMarkup('Vice City Stories','PlayStation 2 · RetroAchievements','/coast.jpg',metrics)}
+    <div class="route-layout"><section class="center">
     <div class="section-title"><h2>${t('storyRoute')}</h2><label for="mission">${t('last')}<select id="mission">
     <option value="0">${t('newGame')}</option>${missions.map((name,i)=>`<option value="${i+1}" ${i+1===ui.last?'selected':''}>${esc(name)}</option>`).join('')}</select></label></div>
-    <p class="muted">${t('suggestedRoute')}</p>
-    <ol class="timeline">${recentFinished>=0 ? `<li><span class="marker" aria-hidden="true">✓</span><span class="locked">${esc(missions[recentFinished])}</span></li>` : ''}
-    <li class="next"><span class="marker" aria-hidden="true">●</span><button type="button" data-guide="story">${esc(nextLabel())}${next>=0?`<small>${t('next')}</small>`:''}</button></li>
-    ${next>=0 && next<missions.length-1 ? `<li><span class="marker" aria-hidden="true">○</span><span class="locked">${t('locked')}</span></li>` : ''}</ol>
-    ${warnings.length ? `<section class="warning"><h3>${t('missable')}</h3><div class="cards">${warnings.map(row=>guideButton(row[0],row[1])).join('')}</div></section>` : ''}
+    ${next<0 ? `<p class="next-card">${t('done')}</p>` : `<article class="next-card">
+    <button type="button" class="next-copy" data-guide="story"><small>${t('next')}</small><strong>${esc(nextLabel())}</strong></button>
+    <button type="button" class="primary" data-complete-mission="${next}">${t('completeNext')}</button></article>`}
+    ${warnings.length ? `<section class="warning"><h3>${t('missable')}</h3><p>${t('lookOut')}</p><div class="cards">${warnings.map(row=>guideButton(row[0],row[1])).join('')}</div></section>` : ''}
     ${available.length ? `<section class="group"><h3>${t('optional')}</h3><div class="cards">${available.map(item=>guideButton(item.id,L(...item.name))).join('')}</div></section>` : ''}
+    <p class="content-note">${t('suggestedRoute')}</p>
     <details id="story-list"><summary>${t('allMissions')}</summary>${missions.map((name,i)=>`<label><input type="checkbox" data-story="${i}" ${completeMission(i)?'checked':''} ${i<ui.last?'disabled':''}> ${esc(name)}</label>`).join('')}</details>
     <details id="check-list"><summary>${t('checklist')}</summary>${checklist.map(([id,tr,en])=>`<label><input type="checkbox" data-check="${id}" ${(id==='all-story'?count===missions.length:ui.checks[id])?'checked':''} ${id==='all-story'?'disabled':''}> ${L(tr,en)}</label>`).join('')}<a href="${vcsChecklist}" target="_blank" rel="noopener">${t('checklist')} ↗</a></details>
     <details id="guide-list"><summary>${t('allGuides')}</summary>
@@ -160,30 +173,6 @@ function showGuide() {
     <dl>${details.map(([label,body])=>`<dt>${esc(label)}</dt><dd>${esc(body)}</dd>`).join('')}</dl>
     ${row ? `<div class="actions">${officialLink(row[0])}<button type="button" data-mark="${row[0]}">${t(ui.manual[row[0]]?'unmark':'mark')}</button></div>` : ''}`;
 }
-function media(icon) {
-  return typeof icon==='string' && /^\/Images\/[a-zA-Z0-9_.-]+$/.test(icon)
-    ? `<img alt="" loading="lazy" src="https://media.retroachievements.org${icon}">` : '';
-}
-function renderLibrary() {
-  $('#content').innerHTML = `<div class="page"><h1>${t('library')}</h1>
-    <div class="cards"><button class="card" data-game="2762"><strong>${esc(vcsName)}</strong><small>PS2 · ${t('openRoute')}</small></button>
-    ${session.recent.filter(game=>game.id!==2762).map(game=>`<button type="button" class="card" data-game="${game.id}">${media(game.icon)}<strong>${esc(game.title)}</strong><small>${esc(game.consoleName)} · ${t('openGame')}</small></button>`).join('')}</div>
-    ${session.credentials ? '' : `<p class="group muted">${t('noRecent')}</p>`}</div>`;
-}
-function renderGame() {
-  const {id,game,error,title} = activeGame;
-  $('#content').innerHTML = `<div class="page"><h1>${esc(game?.Title || title)}</h1>
-    ${officialLink(id,'RetroAchievements','game')}
-    ${error ? `<p class="warning">${esc(error)}</p>` : !game ? `<p class="group">${session.credentials?t('loading'):t('progressMissing')}</p>` :
-    `<p class="group">${t('softcore')} ${game.NumAwardedToUser ?? 0} / ${game.NumAchievements ?? 0} · ${t('hardcore')} ${game.NumAwardedToUserHardcore ?? 0}</p>
-    <div class="cards">${Object.values(game.Achievements || {}).map(item=>`<article class="card"><strong>${item.DateEarned || item.DateEarnedHardcore ? '✓ ' : ''}${esc(item.Title)}</strong><p>${esc(item.Description)}</p>${officialLink(item.ID)}</article>`).join('')}</div>`}</div>`;
-}
-function renderSuggestions() {
-  $('#content').innerHTML = `<div class="page"><h1>${t('suggestions')}</h1>
-    ${session.credentials ? `<button type="button" class="primary" id="refresh" ${session.busy?'disabled':''}>${t(session.busy?'loading':'refresh')}</button>` : `<p>${t('noRecent')}</p>`}
-    <div class="cards group">${session.picks.map(game=>`<article class="card">${media(game.icon)}<h3>${esc(game.title)}</h3><small>${esc(game.consoleName)} · ${game.count} ${t('achievements').toLowerCase()}</small><p>${t(game.reason)}</p>${officialLink(game.id,'RetroAchievements','game')}</article>`).join('')}</div></div>`;
-}
-
 async function ra(action,id=0,offset=0,credentials=session.credentials) {
   const response = await fetch('/api/ra',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({...credentials,action,id,offset})});
@@ -192,26 +181,48 @@ async function ra(action,id=0,offset=0,credentials=session.credentials) {
   if (!data || data.Success===false || data.Error) throw new Error(t('failed'));
   return data;
 }
-function recentGame(game) {
-  return {id:Number(game.GameID),title:game.Title,consoleId:Number(game.ConsoleID),
-    consoleName:game.ConsoleName,icon:game.ImageIcon};
-}
-async function loadPlayed() {
-  if (session.played) return session.played;
+function loadPlayed() {
+  if (session.played) return Promise.resolve(session.played);
+  if (session.historyTask) return session.historyTask;
+  const credentials = session.credentials;
   const seen = new Set(session.recent.map(game=>game.id));
-  let offset = 0;
-  while (true) {
-    const data = await ra('history',0,offset);
-    if (!Array.isArray(data.Results)) throw new Error(t('failed'));
-    if (!data.Results.length) break;
-    for (const game of data.Results) seen.add(Number(game.GameID));
-    offset += data.Results.length;
-    if (offset>=Number(data.Total) || offset>=100000) break;
-    await new Promise(resolve=>setTimeout(resolve,300));
-  }
-  session.played = seen;
-  return seen;
+  const history = [];
+  session.historyError = false;
+  session.historyTask = (async () => {
+    let offset = 0;
+    do {
+      const data = await ra('history',0,offset,credentials);
+      if (!Array.isArray(data.Results)) throw new Error(t('failed'));
+      if (session.credentials!==credentials) throw new Error(t('failed'));
+      if (!data.Results.length) break;
+      for (const record of data.Results) {
+        const game = libraryGame(record);
+        if (!game.id) continue;
+        history.push(game);
+        seen.add(game.id);
+      }
+      offset += data.Results.length;
+      session.history = history.slice();
+      if (offset>=Number(data.Total) || offset>=100000) break;
+      await new Promise(resolve=>setTimeout(resolve,300));
+    } while (true);
+    session.played = seen;
+    return seen;
+  })().catch(error=>{
+    if (session.credentials===credentials) session.historyError = true;
+    throw error;
+  }).finally(()=>{
+    if (session.credentials!==credentials) return;
+    session.historyTask = null;
+    if (page==='library') preserveView(renderLibrary);
+  });
+  return session.historyTask;
 }
+function refreshLibrary() {
+  if (!session.credentials || session.played || session.historyTask) return;
+  void loadPlayed().catch(()=>notice(t('libraryLoadFailed')));
+}
+
 async function suggest() {
   if (!session.credentials || session.busy) return;
   if (!session.recent.length) { notice(t('noHistory')); return; }
@@ -240,7 +251,7 @@ async function suggest() {
 }
 async function openGame(id) {
   if (id===2762) { navigate('route'); return; }
-  const entry = {id,title:session.recent.find(game=>game.id===id)?.title || ''};
+  const entry = {id,summary:knownGames().find(game=>game.id===id) || {id,title:''}, selected:null, search:''};
   activeGame = entry;
   page = 'game';
   render();
@@ -252,12 +263,13 @@ function navigate(target) {
   page = target;
   render();
   if (page==='suggestions' && session.credentials && !session.picks.length) void suggest();
+  if (page==='library') refreshLibrary();
 }
 
 document.addEventListener('click', async event => {
   const button = event.target.closest('button');
   if (!button) return;
-  const {page:target,guide,mark,game} = button.dataset;
+  const {page:target,guide,mark,game,completeMission:complete,achievement,chapter} = button.dataset;
   if (target) navigate(target);
   else if (guide) {
     selected = guide;
@@ -268,7 +280,25 @@ document.addEventListener('click', async event => {
     saveState();
     renderRoute();
     $('#guide-heading')?.focus();
+  } else if (complete!==undefined) {
+    ui.storyDone[complete]=true;
+    while (ui.last<missions.length && ui.storyDone[ui.last]) ui.last++;
+    selected='story';
+    saveState();
+    renderRoute();
+    document.querySelector('.next-copy')?.focus();
+  } else if (achievement) {
+    activeGame.selected=Number(achievement);
+    showGameGuide();
+    document.getElementById('guide-heading')?.focus();
+  } else if (chapter!==undefined) {
+    ui.chapters[activeGame.id]=Number(chapter)+1;
+    saveState();
+    preserveView(renderGame);
   } else if (game) void openGame(Number(game));
+  else if (button.id==='library-more') {library.limit+=36; preserveView(renderLibrary);}
+  else if (button.id==='library-retry') {refreshLibrary(); renderLibrary();}
+  else if (button.id==='game-retry') void openGame(activeGame.id);
   else if (button.id==='tr' || button.id==='en') { ui.lang=button.id; saveState(); render(); }
   else if (button.id==='account') {
     if (session.busy) return;
@@ -286,9 +316,24 @@ document.addEventListener('click', async event => {
 $('.brand').addEventListener('click', event => { event.preventDefault(); navigate('route'); });
 $('#content').addEventListener('input',event => {
   if (event.target.id==='guide-search') { search=event.target.value; showGuideList(); }
+  if (event.target.id==='library-query') { library.query=event.target.value; library.limit=36; renderLibraryCards(); }
+  if (event.target.id==='achievement-search') { activeGame.search=event.target.value; renderGameList(); }
 });
 $('#content').addEventListener('change',event => {
   const node = event.target;
+  if (node.id==='console-filter' || node.id==='library-with-sets') {
+    library.system=$('#console-filter').value;
+    library.sets=$('#library-with-sets').checked;
+    library.limit=36;
+    renderLibraryCards();
+    return;
+  }
+  if (node.id==='chapter-select') {
+    ui.chapters[activeGame.id]=Number(node.value);
+    saveState();
+    preserveView(renderGame);
+    return;
+  }
   if (node.id==='mission') { ui.last=Number(node.value); selected='story'; }
   else if ('story' in node.dataset) {
     if (node.checked) ui.storyDone[node.dataset.story]=true; else delete ui.storyDone[node.dataset.story];
@@ -311,7 +356,7 @@ $('#connect').addEventListener('submit',async event => {
   try {
     const data = await ra('recent',0,0,credentials);
     if (!Array.isArray(data)) throw new Error(t('failed'));
-    Object.assign(session,{credentials,recent:data.map(recentGame).filter(game=>game.id),played:null,progress:null,picks:[]});
+    Object.assign(session,{credentials,recent:data.map(libraryGame).filter(game=>game.id),played:null,history:[],historyTask:null,historyError:false,progress:null,picks:[]});
     if ($('#credentials').open) $('#credentials').close();
     render();
     try {
@@ -322,6 +367,7 @@ $('#connect').addEventListener('submit',async event => {
       if (page==='route') notice(error.message);
     }
     if (page==='suggestions') void suggest();
+    if (page==='library') refreshLibrary();
   } catch (error) {
     const output = $('#connection-error');
     output.hidden = false;
@@ -342,7 +388,7 @@ async function initialize() {
     const state = await response.json();
     if (state.lang==='en') ui.lang='en';
     if (Number.isInteger(state.last)) ui.last=Math.max(0,Math.min(missions.length,state.last));
-    for (const key of ['storyDone','checks','manual']) {
+    for (const key of ['storyDone','checks','manual','chapters']) {
       if (state[key] && typeof state[key]==='object' && !Array.isArray(state[key])) ui[key]=state[key];
     }
   } catch {
