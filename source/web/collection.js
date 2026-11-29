@@ -27,9 +27,10 @@ function mediaURL(path) {
     ? 'https://media.retroachievements.org' + path : '';
 }
 function heroMarkup(title,subtitle,image,metrics='') {
-  return `<section class="hero ${image?'has-art':''}">${image?`<img class="hero-art" src="${esc(image)}" alt="">`:''}
-    <div class="hero-body"><h1>${esc(title)}</h1><p>${esc(subtitle)}</p>
-    ${metrics?`<div class="stats">${metrics}</div>`:''}</div></section>`;
+  return `<section class="game-overview"><div class="hero ${image?'has-art':''}">
+    ${image?`<img class="hero-art" src="${esc(image)}" alt="">`:''}
+    <div class="hero-body"><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div></div>
+    ${metrics?`<div class="stats">${metrics}</div>`:''}</section>`;
 }
 function cover(game) {
   const special = game.id===2762;
@@ -69,9 +70,9 @@ function renderLibraryCards() {
     (!library.sets || game.total>0) && String(game.title || '').toLocaleLowerCase().includes(query));
   $('#library-games').innerHTML = `<div class="cards library-grid">${matches.slice(0,library.limit).map(game=>`
     <button type="button" class="card cover-card" data-game="${game.id}">${cover(game)}
-    <span class="cover-body"><small>${esc(game.consoleName || '')}</small><strong>${esc(game.title)}</strong>
-    ${game.total ? `<small>${game.earned} / ${game.total} ${t('achievements').toLowerCase()}</small><progress aria-label="${t('achievements')}" max="${game.total}" value="${game.earned}"></progress>`
-    : `<small>${t('noSet')}</small>`}</span></button>`).join('')}</div>
+    <span class="cover-body"><strong>${esc(game.title)}</strong><small>${esc(game.consoleName || '')}</small></span>
+    <span class="library-progress">${game.total ? `<small>${game.earned} / ${game.total} ${t('achievements').toLowerCase()}</small><progress aria-label="${t('achievements')}" max="${game.total}" value="${game.earned}"></progress>`
+    : `<small>${t('noSet')}</small>`}</span><span class="row-arrow" aria-hidden="true">›</span></button>`).join('')}</div>
     ${matches.length>library.limit ? `<button type="button" id="library-more" class="group">${t('more')}</button>`
     : !matches.length ? `<p class="content-note">${t('noResults')}</p>` : ''}`;
 }

@@ -50,11 +50,12 @@ const copy = {
   reloadLibrary:['Tekrar dene','Try again'],
   forgetAccount:['Hesabı unut','Forget account'],accountSaveFailed:['Hesap bu oturumda bağlı. Windows hesabı kalıcı olarak kaydedemedi.','Connected for this session. Windows could not securely save the account.'],
   accountRestoreFailed:['Kayıtlı RA hesabına bağlanılamadı. Bağlantıyı kontrol et veya RA hesabından yeniden bağlan.','Could not connect to the saved RA account. Check your connection or reconnect through RA account.'],
+  lightTheme:['Açık tema','Light theme'],darkTheme:['Koyu tema','Dark theme'],
   offline:['elle','manual'],softcore:['Softcore','Softcore'],hardcore:['Hardcore','Hardcore'],
 };
 
 const $ = selector => document.querySelector(selector);
-const ui = {lang:'tr', last:0, storyDone:{}, checks:{}, manual:{},chapters:{},routeGame:null};
+const ui = {lang:'tr',theme:'dark', last:0, storyDone:{}, checks:{}, manual:{},chapters:{},routeGame:null};
 const session = {credentials:null, profile:null, recent:[], played:null, history:[], historyTask:null, historyError:false, progress:null, catalogs:new Map(), picks:[], busy:false};
 const catalogById = new Map(vcsCatalog.map(row => [row[0], row]));
 let page = 'library';
@@ -95,12 +96,15 @@ function nextLabel() { return missions[nextIndex()] || t('done'); }
 
 function render() {
   document.documentElement.lang = ui.lang;
+  document.documentElement.dataset.theme = ui.theme;
   document.querySelectorAll('[data-text]').forEach(node => { node.textContent = t(node.dataset.text); });
   document.querySelectorAll('[data-page]').forEach(button => {
     if (button.dataset.page === (page==='game'?'route':page)) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   });
   for (const lang of ['tr','en']) $('#' + lang).setAttribute('aria-pressed',String(ui.lang===lang));
+  $('#theme').textContent=t(ui.theme==='light'?'darkTheme':'lightTheme');
+  $('#current-view').textContent=t(page==='game'?'route':page);
   renderAccount();
   if (page === 'route') renderRoute();
   else if (page === 'library') renderLibrary();
@@ -123,7 +127,7 @@ function renderAccount() {
   account.querySelector('img')?.addEventListener('error',event=>event.currentTarget.remove(),{once:true});
 }
 function metric(label, count, maximum, note='') {
-  return `<div class="metric"><div class="metric-row"><span>${esc(label)}</span><small>${maximum ? `${count} / ${maximum}` : '—'}</small></div>${note?`<small class="metric-note">${esc(note)}</small>`: ''}<progress aria-label="${esc(label)}" value="${count}" max="${maximum || 1}"></progress></div>`;
+  return `<div class="metric"><div class="metric-row"><span>${esc(label)}</span><strong>${maximum ? `${count} <small>/ ${maximum}</small>` : '—'}</strong></div>${note?`<small class="metric-note">${esc(note)}</small>`: ''}<progress aria-label="${esc(label)}" value="${count}" max="${maximum || 1}"></progress></div>`;
 }
 function preserveView(update) {
   const open = [...document.querySelectorAll('details[id][open]')].map(node=>node.id);
@@ -157,11 +161,12 @@ function renderRoute() {
     ${next>=0&&next<missions.length-1?`<div class="mission-row pending-row"><span aria-hidden="true">○</span><span>${t('locked')}</span></div>`:''}
     ${available.length ? `<section class="group"><h3>${t('optional')}</h3><div class="cards">${available.map(item=>guideButton(item.id,L(...item.name))).join('')}</div></section>` : ''}
     <p class="content-note">${t('suggestedRoute')}</p>
+    </section><aside class="guide" id="guide" aria-labelledby="guide-heading"></aside><section class="route-tools">
     <details id="story-list"><summary>${t('allMissions')}</summary>${missions.map((name,i)=>`<label><input type="checkbox" data-story="${i}" ${completeMission(i)?'checked':''} ${i<ui.last?'disabled':''}> ${esc(name)}</label>`).join('')}</details>
     <details id="check-list"><summary>${t('checklist')}</summary>${checklist.map(([id,tr,en])=>`<label><input type="checkbox" data-check="${id}" ${(id==='all-story'?count===missions.length:ui.checks[id])?'checked':''} ${id==='all-story'?'disabled':''}> ${L(tr,en)}</label>`).join('')}<a href="${vcsChecklist}" target="_blank" rel="noopener">${t('checklist')} ↗</a></details>
     <details id="guide-list"><summary>${t('allGuides')}</summary>
     <label for="guide-search">${t('search')}</label><input type="search" id="guide-search" value="${esc(search)}"><div id="guide-results" class="achievement-list"></div></details>
-    </section><aside class="guide" id="guide" aria-labelledby="guide-heading"></aside></div>`;
+    </section></div>`;
     showGuide();
     showGuideList();
   });
@@ -330,6 +335,11 @@ document.addEventListener('click', async event => {
   else if (button.id==='library-retry') {refreshLibrary(); renderLibrary();}
   else if (button.id==='game-retry') void openGame(activeGame.id,{force:true});
   else if (button.id==='tr' || button.id==='en') { ui.lang=button.id; saveState(); render(); }
+  else if (button.id==='theme') {
+    ui.theme=ui.theme==='light'?'dark':'light';
+    saveState();
+    preserveView(render);
+  }
   else if (button.id==='account') {
     if (session.busy) return;
     $('#connection-error').hidden=true;
@@ -346,7 +356,7 @@ document.addEventListener('click', async event => {
     if (response?.ok) notice(t('closed'));
   }
 });
-$('.brand').addEventListener('click', event => { event.preventDefault(); navigate('route'); });
+$('.brand').addEventListener('click', event => { event.preventDefault(); navigate('library'); });
 $('#content').addEventListener('input',event => {
   if (event.target.id==='guide-search') { search=event.target.value; showGuideList(); }
   if (event.target.id==='library-query') { library.query=event.target.value; library.limit=36; renderLibraryCards(); }
@@ -473,6 +483,7 @@ async function initialize() {
     if (!response.ok) throw Error();
     const state = await response.json();
     if (state.lang==='en') ui.lang='en';
+    if (state.theme==='light') ui.theme='light';
     if (Number.isSafeInteger(state.routeGame) && state.routeGame>0) ui.routeGame=state.routeGame;
     if (Number.isInteger(state.last)) ui.last=Math.max(0,Math.min(missions.length,state.last));
     for (const key of ['storyDone','checks','manual','chapters']) {

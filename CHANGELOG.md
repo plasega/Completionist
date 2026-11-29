@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.8.0
+
+### Added
+
+- Dark and light themes with a portable preference.
+- Desktop navigation rail with dedicated workspace and account controls.
+
+### Changed
+
+- Reorganized game pages around an overview, progress cards, the current route, and the guide.
+- Rebuilt the library as a readable list with cover art, system, and progress.
+- Gave the three recommendations a prominent lead card and two supporting picks.
+
+### Removed
+
+- Replaced the old top navigation and mint dashboard styling.
+
+### Fixed
+
+- Kept route tools visible as separate sections and checked the desktop layout at multiple widths.
+
 ## v0.7.2
 
 ### Added

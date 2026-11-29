@@ -55,6 +55,12 @@ async function run() {
     assert.equal(await page.locator('#mission').inputValue(),'3');
     assert.ok(await page.locator('.hero-art').evaluate(e=>e.complete && e.naturalWidth>0));
     assert.ok((await page.locator('#guide').boundingBox()).height < 500);
+    await page.locator('.route-tools').waitFor();
+    assert.ok((await page.locator('.navigation-rail').boundingBox()).height>=1000);
+    await page.screenshot({path:'completionist-route-dark.png'});
+    await page.getByRole('button',{name:'Açık tema',exact:true}).click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+    await page.screenshot({path:'completionist-route-light.png'});
 
     await page.getByRole('button',{name:'RA hesabı'}).click();
     await page.getByLabel('Kullanıcı adı').fill('FixturePlayer');
@@ -107,6 +113,7 @@ async function run() {
     await page.reload();
     await page.locator('#account').getByText('FixturePlayer',{exact:true}).waitFor();
     assert.deepEqual(recentRequests,['fixture-key',undefined]);
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
     await page.locator('#account').click();
     await page.getByRole('button',{name:'Forget account',exact:true}).click();
     await page.getByRole('button',{name:'RA account',exact:true}).waitFor();

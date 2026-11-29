@@ -1,5 +1,10 @@
 # Roadmap
 
+## v0.8.0
+
+- Desktop workspace with a navigation rail, updated routes and library, and dark and light themes.
+- Preserve secure account reconnection and saved game progress across the update.
+
 ## v0.7.2
 
 - Remember the RetroAchievements account securely on Windows and reconnect at startup.
